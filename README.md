@@ -1,3 +1,7 @@
+# ⚠️ LiveTVOptimize: IN DEVELOPMENT — DO NOT USE
+
+**LiveTVOptimize is unfinished development software. Do not install or use it for normal playback. Its downloads are provided only for explicitly requested development testing. This warning applies specifically to LiveTVOptimize.**
+
 # nothing2obvi Jellyfin Plugins
 
 <p>
@@ -105,6 +109,16 @@ Preview music-credit discrepancies or apply reversible removal of eligible extra
 
 ---
 
+### LiveTVOptimize
+
+> **⚠️ IN DEVELOPMENT — DO NOT USE.** Unfinished Live TV startup optimization. Playback compatibility, stability and speed improvements are unverified. Published packages are development artifacts for explicitly requested testing only.
+
+Targets **Jellyfin 12.4.x**. Includes configurable HLS startup tuning, probe-delay removal, conditional input-analysis limits, optional validated metadata reuse, and diagnostic logging. Transcode Guard is optional; its admission path is preserved. The master toggle defaults off.
+
+[Development status, installation and limitations](LiveTVOptimize/README.md) · [Development prerelease](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimize-0.1.0)
+
+---
+
 ## Requirements
 
 - Jellyfin 10.11.0 or higher; Version Notifier and JMP Notice require Jellyfin 12.x. Check each plugin’s README for compatibility.
@@ -112,7 +126,7 @@ Preview music-credit discrepancies or apply reversible removal of eligible extra
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file.
+MIT License - see [LICENSE](LICENSE) file. LiveTVOptimize has a separate GPL-2.0-or-later license; see [LiveTVOptimize/LICENSE](LiveTVOptimize/LICENSE). Bundled dependencies retain their own licenses.
 
 ## Author
 

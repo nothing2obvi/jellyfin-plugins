@@ -392,5 +392,23 @@
         "timestamp": "2026-11-05T00:32:12Z"
       }
     ]
+  },
+  {
+    "guid": "291646f6-43cf-45f8-b3bc-b863d8d5b351",
+    "name": "LiveTVOptimize",
+    "overview": "IN DEVELOPMENT — DO NOT USE",
+    "description": "WARNING: IN DEVELOPMENT — DO NOT USE. Unfinished Live TV startup optimization for Jellyfin 12.4.x. Playback stability, compatibility and performance are unverified. Published downloads are development artifacts for explicitly requested testing only. The master toggle defaults off. See LiveTVOptimize/README.md before any development testing.",
+    "owner": "nothing2obvi",
+    "category": "Live TV",
+    "versions": [
+      {
+        "version": "0.1.0.0",
+        "changelog": "IN DEVELOPMENT — DO NOT USE. Initial development build: HLS startup filter, conditional input analysis, pre-probe delay removal, opt-in full metadata reuse and diagnostics. Local compilation and focused tests only; live playback and end-to-end speedup unverified.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/nothing2obvi/jellyfin-plugins/releases/download/livetvoptimize-0.1.0/LiveTVOptimize_0.1.0_Jellyfin-12.4.zip",
+        "checksum": "fb612e44ac160b621e5c75d015d2870b",
+        "timestamp": "2026-12-05T03:19:38Z"
+      }
+    ]
   }
 ]

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <RootNamespace>Jellyfin.Plugin.LiveTVOptimize</RootNamespace>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Jellyfin.Controller" Version="12.4.0" ExcludeAssets="runtime" />
+    <PackageReference Include="Jellyfin.Model" Version="12.4.0" ExcludeAssets="runtime" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="runtime" GeneratePathProperty="true" />
+    <!-- Harmony's merged dynamic-code helpers require one non-collectible identity. It is
+         bootstrapped explicitly, not resolved into Jellyfin's collectible plugin context. -->
+    <None Include="$(PkgLib_Harmony)/lib/net10.0/0Harmony.dll" Link="0Harmony.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Remove="tests/**/*.cs" />
+    <EmbeddedResource Include="Configuration/configPage.html" />
+    <InternalsVisibleTo Include="LiveTVOptimize.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>LiveTVOptimize</title></head>
+<body>
+<div id="LiveTVOptimizeConfig" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div data-role="content"><div class="content-primary">
+        <h1>LiveTVOptimize</h1>
+        <p>Experimental startup tuning for Jellyfin 12.4.x. Applies to new Live TV playback; recordings and on-demand media use standard Jellyfin behavior.</p>
+        <p>Start with the recommended settings below. Actual improvement depends on upstream readiness and keyframe spacing. Transcode Guard is optional and its admission policies remain active.</p>
+        <form id="LiveTVOptimizeForm">
+            <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="Enabled"><span>Enable LiveTVOptimize</span></label><div class="fieldDescription checkboxFieldDescription">Turn off to use standard startup on subsequent requests. Existing FFmpeg jobs are not restarted or killed.</div></div>
+            <h2>HLS startup</h2>
+            <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="OptimizeHls"><span>Optimize initial HLS playlist</span></label><div class="fieldDescription checkboxFieldDescription">Request shorter segments and fewer ready segments for HTTP Live TV. Stream copy still waits for upstream keyframes. Lower buffering can increase stalls on an unstable connection.</div></div>
+            <div class="inputContainer"><label class="inputLabel" for="SegmentLengthSeconds">Segment target (seconds)</label><input is="emby-input" type="number" id="SegmentLengthSeconds" min="1" max="6" required><div class="fieldDescription">Recommended: 1. Cannot force new keyframes during remuxing; existing smaller targets are preserved.</div></div>
+            <div class="inputContainer"><label class="inputLabel" for="MinimumSegments">Minimum ready segments</label><input is="emby-input" type="number" id="MinimumSegments" min="1" max="3" required><div class="fieldDescription">Recommended: 1. Jellyfin still waits for complete segments. Existing smaller or zero-wait requests are preserved.</div></div>
+            <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="OptimizeOtherClients"><span>Also tune other clients (experimental)</span></label><div class="fieldDescription checkboxFieldDescription">Default: off. HLS and input-analysis tuning normally apply to desktop Chromium/Firefox clients. Safari, iOS, Apple TV and unknown clients keep their startup parameters unless enabled here.</div></div>
+            <h2>Probe and input analysis</h2>
+            <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="RemoveProbeDelay"><span>Remove the artificial pre-probe wait</span></label><div class="fieldDescription checkboxFieldDescription">Recommended: on. Keeps Jellyfin's probe and existing cache; removes the deliberate delay for HTTP Live TV playback. A failed optimized probe gets one normal-path retry.</div></div>
+            <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="OptimizeInputAnalysis"><span>Limit FFmpeg input analysis</span></label><div class="fieldDescription checkboxFieldDescription">Recommended: on for initial testing. Applies only to known H.264/HEVC NUT or TS sources with one video, one audio track and no advertised subtitles. TS additionally requires known stream indexes. Does not change codecs, mapping, timestamps, sync, read rate or FFprobe analysis. Disable if detection or playback regresses.</div></div>
+            <div class="inputContainer"><label class="inputLabel" for="AnalyzeDurationMs">FFmpeg analysis budget (milliseconds)</label><input is="emby-input" type="number" id="AnalyzeDurationMs" min="250" max="10000" required><div class="fieldDescription">Recommended: 1000. A detection budget, not a fixed sleep. Existing smaller positive budgets are preserved.</div></div>
+            <div class="inputContainer"><label class="inputLabel" for="ProbeSizeBytes">FFmpeg probe budget (bytes)</label><input is="emby-input" type="number" id="ProbeSizeBytes" min="32768" max="100000000" required><div class="fieldDescription">Recommended: 1048576 (1 MiB). Smaller budgets can miss late stream information. Unsupported option formats remain unchanged.</div></div>
+            <h2>Validated metadata reuse</h2>
+            <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="EnableMetadataCache"><span>Reuse full metadata for explicitly trusted channels</span></label><div class="fieldDescription checkboxFieldDescription">Default: off. Each entry comes from a successful fresh FFprobe and preserves all reported tracks. Reuses metadata only for IDs listed below. Use only when output format AND stream indexes remain stable across programs, reconnects and failover. Expired or missing entries are probed again. Memory only; cleared on restart. Jellyfin's own cache remains available when this is off.</div></div>
+            <div class="inputContainer"><label class="inputLabel" for="TrustedChannelIds">Trusted stable channel IDs</label><textarea id="TrustedChannelIds" rows="3" style="width:100%;box-sizing:border-box"></textarea><div class="fieldDescription">Jellyfin channel GUIDs, one per line or comma-separated. IDs appear in diagnostic channel= fields. Empty means no enhanced metadata reuse. Do not enter URLs, names or credentials.</div></div>
+            <div class="inputContainer"><label class="inputLabel" for="MetadataCacheSeconds">Metadata lifetime (seconds)</label><input is="emby-input" type="number" id="MetadataCacheSeconds" min="1" max="3600" required><div class="fieldDescription">Recommended: 60. A stable-output contract is still required; a short lifetime cannot detect every program transition.</div></div>
+            <div class="inputContainer"><label class="inputLabel" for="MetadataCacheEntries">Maximum metadata entries</label><input is="emby-input" type="number" id="MetadataCacheEntries" min="1" max="1024" required><div class="fieldDescription">Recommended: 128. Oldest entries are evicted at capacity; no upstream connection is kept alive.</div></div>
+            <h2>Exceptions and diagnostics</h2>
+            <div class="inputContainer"><label class="inputLabel" for="ExcludedChannelIds">Channels using standard startup</label><textarea id="ExcludedChannelIds" rows="3" style="width:100%;box-sizing:border-box"></textarea><div class="fieldDescription">Channel GUIDs, one per line or comma-separated. Overrides all other optimizations for those channels.</div></div>
+            <div class="inputContainer"><label class="inputLabel" for="FailureCooldownSeconds">Fallback cooldown (seconds)</label><input is="emby-input" type="number" id="FailureCooldownSeconds" min="10" max="3600" required><div class="fieldDescription">Recommended: 600. After an observable optimized-start failure, later requests for that channel use standard startup. Admission refusals and client cancellation are not retried. Failures detected only after successful HTTP responses may require disabling a toggle or excluding a channel manually.</div></div>
+            <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="DiagnosticLogging"><span>Enable diagnostic logging</span></label><div class="fieldDescription checkboxFieldDescription">Search server logs for [LiveTVOptimize]. Reports decisions, probe/cache events and observable timings without stream URLs, tokens or FFmpeg command lines. Provider-open duration does not necessarily measure upstream first-byte latency.</div></div>
+            <p>Prewarming is not included. This release opens no speculative connections or encoders and does not modify tuner limits, recording behavior or upstream services.</p>
+            <p id="LiveTVOptimizeStatus" role="status" aria-live="polite"></p>
+            <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
+            <button is="emby-button" id="RestoreRecommended" type="button" class="raised block"><span>Restore recommended settings</span></button>
+        </form>
+    </div></div>
+    <script>
+    (function () {
+        'use strict';
+        var pluginId = '291646f6-43cf-45f8-b3bc-b863d8d5b351';
+        var page = document.querySelector('#LiveTVOptimizeConfig');
+        var loadedConfig = null;
+        var defaults = { Enabled: false, OptimizeHls: true, SegmentLengthSeconds: 1, MinimumSegments: 1,
+            OptimizeOtherClients: false, RemoveProbeDelay: true, OptimizeInputAnalysis: true,
+            AnalyzeDurationMs: 1000, ProbeSizeBytes: 1048576, EnableMetadataCache: false,
+            MetadataCacheSeconds: 60, MetadataCacheEntries: 128, TrustedChannelIds: '',
+            ExcludedChannelIds: '', FailureCooldownSeconds: 600, DiagnosticLogging: true };
+        function status(text) { page.querySelector('#LiveTVOptimizeStatus').textContent = text; }
+        function render(config) {
+            Object.keys(defaults).forEach(function (key) {
+                var control = page.querySelector('#' + key);
+                var value = config[key] === undefined ? defaults[key] : config[key];
+                if (typeof defaults[key] === 'boolean') control.checked = value;
+                else control.value = value;
+            });
+        }
+        page.addEventListener('viewshow', function () {
+            loadedConfig = null;
+            Dashboard.showLoadingMsg();
+            ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                loadedConfig = config;
+                render(config);
+                status('Settings loaded. Enable the plugin and save to begin. Check server startup logs for hook availability.');
+            }).catch(function () { status('Unable to load settings. Reopen this page before saving.'); })
+                .finally(function () { Dashboard.hideLoadingMsg(); });
+        });
+        page.querySelector('#RestoreRecommended').addEventListener('click', function () {
+            render(defaults);
+            status('Recommended settings restored in this form, with the master toggle off. Enable if desired, then Save.');
+        });
+        page.querySelector('#LiveTVOptimizeForm').addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (!loadedConfig) { status('Settings have not loaded. Reopen this page.'); return; }
+            var config = Object.assign({}, loadedConfig);
+            Object.keys(defaults).forEach(function (key) {
+                var control = page.querySelector('#' + key);
+                config[key] = typeof defaults[key] === 'boolean' ? control.checked
+                    : typeof defaults[key] === 'number' ? Number(control.value) : control.value.trim();
+            });
+            var validIds = ['TrustedChannelIds', 'ExcludedChannelIds'].every(function (key) {
+                return config[key].split(/[\s,;]+/).filter(Boolean).every(function (id) {
+                    return /^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(id);
+                });
+            });
+            if (!validIds) { status('Channel lists must contain Jellyfin channel GUIDs only.'); return; }
+            Dashboard.showLoadingMsg();
+            ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                loadedConfig = config;
+                Dashboard.processPluginConfigurationUpdateResult(result);
+                status('Saved. New startup requests use these settings; existing jobs continue unchanged.');
+            }).catch(function () { status('Unable to save settings. No success was confirmed.'); })
+                .finally(function () { Dashboard.hideLoadingMsg(); });
+        });
+    }());
+    </script>
+</div>
+</body>
+</html>

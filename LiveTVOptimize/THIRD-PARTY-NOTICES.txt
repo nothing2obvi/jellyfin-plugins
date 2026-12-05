@@ -1,0 +1,12 @@
+LiveTVOptimize uses Lib.Harmony 2.4.3 (0Harmony.dll).
+Copyright Andreas Pardeike and contributors; MIT license.
+The package includes Harmony-LICENSE; source tree: licenses/Harmony-LICENSE.
+https://github.com/pardeike/Harmony
+
+Jellyfin.Controller and Jellyfin.Model 12.4.0 are compile-time references.
+Their runtime assemblies are supplied by the server and are not redistributed
+in the installable plugin package. Copyright Jellyfin contributors, GPL.
+https://github.com/jellyfin/jellyfin
+
+The source archive also includes an unmodified Jellyfin v12.4 test helper.
+See tests/Fixtures/NOTICE.txt. It is excluded from the installable package.

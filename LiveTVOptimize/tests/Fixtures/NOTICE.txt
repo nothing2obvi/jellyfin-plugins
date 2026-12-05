@@ -1,0 +1,10 @@
+LiveStreamHelper.cs is an unmodified test fixture from jellyfin/jellyfin tag v12.4:
+Emby.Server.Implementations/Library/LiveStreamHelper.cs
+https://github.com/jellyfin/jellyfin/blob/v12.4/Emby.Server.Implementations/Library/LiveStreamHelper.cs
+
+Copyright Jellyfin contributors. Distributed under Jellyfin's GPL license,
+included at the project root as LICENSE.
+
+This fixture tests the actual helper's interception and is NOT a full Jellyfin
+server. Its Emby.Server.Implementations.dll is test-only and must never be
+installed in a server or included in the plugin package.
