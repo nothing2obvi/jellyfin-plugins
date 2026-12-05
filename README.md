@@ -20,6 +20,20 @@ The main active change in this fork is **JellyTag-Plus**, a renamed and expanded
 4. Go to **Catalog** and install the plugin you want
 5. Restart Jellyfin
 
+## Release layout
+
+New plugin packages from this repository are published together on the shared [jellyfin-plugins release](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/jellyfin-plugins). Each plugin keeps its own versioned install ZIP so Jellyfin can install and update it individually through `manifest.json`.
+
+The shared release also includes a `jellyfin-plugins-source-<commit>.zip` snapshot containing the complete committed repository under one `jellyfin-plugins/` folder. Older release links remain available for compatibility.
+
+To prepare a complete source snapshot after committing release changes:
+
+```sh
+python3 scripts/package-source.py --output-dir /tmp/jellyfin-plugins-release
+```
+
+Publish the plugin ZIP and source snapshot to the existing `jellyfin-plugins` release, verify their downloads, then point the plugin's catalog entry at its versioned ZIP there. Do not create a separate release for each new plugin version.
+
 ## Available Plugins
 
 ### WatchSync
@@ -115,7 +129,7 @@ For starters, **ensure that your channels Direct Play in Jellyfin on the clients
 
 Includes HLS startup tuning, probe-delay removal, validated faster NUT probing, stream-copy startup bursts, conditional input-analysis limits and diagnostics. Applies to all clients using eligible playback paths. Transcode Guard is optional; its admission path is preserved. The master toggle defaults off until enabled.
 
-[Setup, installation and limitations](LiveTVOptimizer/README.md) · [Latest release](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimizer-0.1.3)
+[Setup, installation and limitations](LiveTVOptimizer/README.md) · [Repository release](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/jellyfin-plugins)
 
 ---
 

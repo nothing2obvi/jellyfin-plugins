@@ -4,6 +4,8 @@ from pathlib import Path
 import hashlib
 import json
 import shutil
+import subprocess
+import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,15 +48,13 @@ def main():
     with zipfile.ZipFile(binary, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(stage.iterdir()):
             archive.write(path, path.name)
-    source = OUT / f"LiveTVOptimizer_{VERSION}_source.zip"
-    excluded = {"bin", "obj", ".git", "artifacts", "investigation", "TestResults", "__pycache__"}
-    with zipfile.ZipFile(source, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(ROOT.rglob("*")):
-            relative = path.relative_to(ROOT)
-            if path.is_file() and not any(part in excluded for part in relative.parts) and path.name != ".DS_Store":
-                archive.write(path, f"LiveTVOptimizer/{relative.as_posix()}")
+    repo = ROOT.parent
+    commit = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    subprocess.run([sys.executable, str(repo / "scripts" / "package-source.py"),
+                    "--output-dir", str(OUT), "--ref", commit], check=True)
+    source = OUT / f"jellyfin-plugins-source-{commit[:12]}.zip"
     sums = "".join(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in [binary, source])
-    (OUT / "SHA256SUMS").write_text(sums)
+    (OUT / f"LiveTVOptimizer_{VERSION}_SHA256SUMS").write_text(sums)
     print(sums, end="")
 
 

@@ -18,7 +18,7 @@ Versions **0.1.0 and 0.1.1** were packaged with automatic updates disabled. Jell
 
 For manual installation:
 
-1. Download `LiveTVOptimizer_0.1.3_Jellyfin-12.4.zip` from the [0.1.3 release](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimizer-0.1.3).
+1. Download `LiveTVOptimizer_0.1.3_Jellyfin-12.4.zip` from the [shared repository release](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/jellyfin-plugins).
 2. Stop Jellyfin. Create `Live TV Optimizer_0.1.3.0` inside the server's data directory / `plugins` directory and extract the ZIP directly into it. The ZIP is flat for Jellyfin's catalog installer.
 3. Keep `Jellyfin.Plugin.LiveTVOptimize.dll`, its `.deps.json`, **`0Harmony.dll`**, `meta.json` and `live-tv-optimizer.png` together. Remove older manually installed copies while Jellyfin is stopped.
 4. Start Jellyfin, open Dashboard → Plugins → Live TV Optimizer → Settings, enable it and Save.
@@ -117,7 +117,7 @@ python3 scripts/package.py
 dotnet test tests/LiveTVOptimize.Tests.csproj -c Release --no-build --no-restore -m:1
 ```
 
-The package script copies only the plugin, dependency manifest, Harmony, image and documentation/licenses. Jellyfin framework DLLs, test fixtures and test runners are excluded from the installable ZIP. Both archives exclude local investigation evidence. `artifacts/SHA256SUMS` records archive hashes. The root repository catalog references the published release; the packaged metadata enables automatic updates starting with 0.1.2.
+The package script copies only the plugin, dependency manifest, Harmony, image and documentation/licenses. Jellyfin framework DLLs, test fixtures and test runners are excluded from the installable ZIP. The source archive contains the entire committed `jellyfin-plugins` repository, including all plugin folders; commit release changes before packaging it. Local investigation evidence and ignored build files are excluded. `artifacts/LiveTVOptimizer_0.1.3_SHA256SUMS` records archive hashes. Upload both archives and the versioned checksum file to the existing shared `jellyfin-plugins` release, then update the root catalog URL and checksum. Do not create a separate plugin release. The root repository catalog references that shared release; the packaged metadata enables automatic updates starting with 0.1.2.
 
 ## Uninstall
 
