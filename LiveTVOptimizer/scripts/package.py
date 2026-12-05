@@ -7,8 +7,8 @@ import shutil
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.2"
-NAME = "LiveTVOptimize_0.1.2.0"
+VERSION = "0.1.3"
+NAME = "Live TV Optimizer_0.1.3.0"
 OUT = ROOT / "artifacts"
 BUILD = ROOT / "bin" / "Release" / "net10.0"
 REQUIRED = ["Jellyfin.Plugin.LiveTVOptimize.dll", "Jellyfin.Plugin.LiveTVOptimize.deps.json", "0Harmony.dll"]
@@ -31,26 +31,28 @@ def main():
         shutil.copy2(BUILD / name, stage / name)
     for name in ["README.md", "LICENSE", "THIRD-PARTY-NOTICES.txt"]:
         shutil.copy2(ROOT / name, stage / name)
+    shutil.copy2(ROOT / "assets" / "live-tv-optimizer.png", stage / "live-tv-optimizer.png")
     shutil.copy2(ROOT / "licenses" / "Harmony-LICENSE", stage / "Harmony-LICENSE")
     (stage / "meta.json").write_text(json.dumps({
-        "guid": "291646f6-43cf-45f8-b3bc-b863d8d5b351", "name": "LiveTVOptimize",
-        "description": "IN DEVELOPMENT — DO NOT USE. Unfinished Live TV startup optimization for Jellyfin 12.4.x; development testing only.",
-        "overview": "IN DEVELOPMENT — DO NOT USE",
-        "owner": "LiveTVOptimize", "category": "Live TV", "version": "0.1.2.0",
-        "targetAbi": "12.4.0.0", "status": "Active", "autoUpdate": True,
+        "guid": "291646f6-43cf-45f8-b3bc-b863d8d5b351", "name": "Live TV Optimizer",
+        "description": "Live TV startup optimizations tuned for my Jellyfin 12.4.x setup; they might work for yours too. See README for setup and compatibility.",
+        "overview": "Startup reduced from 15–17 seconds to an average of 3–4 seconds on my setup; your results may vary.",
+        "owner": "nothing2obvi", "category": "Live TV", "version": "0.1.3.0",
+        "targetAbi": "12.4.0", "status": "Active", "autoUpdate": True,
+        "imagePath": "live-tv-optimizer.png",
         "assemblies": ["Jellyfin.Plugin.LiveTVOptimize.dll"]
     }, indent=2) + "\n")
-    binary = OUT / f"LiveTVOptimize_{VERSION}_Jellyfin-12.4.zip"
+    binary = OUT / f"LiveTVOptimizer_{VERSION}_Jellyfin-12.4.zip"
     with zipfile.ZipFile(binary, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(stage.iterdir()):
             archive.write(path, path.name)
-    source = OUT / f"LiveTVOptimize_{VERSION}_source.zip"
+    source = OUT / f"LiveTVOptimizer_{VERSION}_source.zip"
     excluded = {"bin", "obj", ".git", "artifacts", "investigation", "TestResults", "__pycache__"}
     with zipfile.ZipFile(source, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(ROOT.rglob("*")):
             relative = path.relative_to(ROOT)
             if path.is_file() and not any(part in excluded for part in relative.parts) and path.name != ".DS_Store":
-                archive.write(path, f"LiveTVOptimize/{relative.as_posix()}")
+                archive.write(path, f"LiveTVOptimizer/{relative.as_posix()}")
     sums = "".join(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in [binary, source])
     (OUT / "SHA256SUMS").write_text(sums)
     print(sums, end="")

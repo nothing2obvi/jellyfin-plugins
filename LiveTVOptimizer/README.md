@@ -1,29 +1,28 @@
-# ⚠️ IN DEVELOPMENT — DO NOT USE
+# Live TV Optimizer
 
-**LiveTVOptimize is unfinished development software. Do not install or use it for normal playback. Playback stability, compatibility and performance are unverified. Downloads are provided only for explicitly requested development testing.**
+<p align="center"><img src="assets/live-tv-optimizer.png" alt="Live TV Optimizer" width="640" /></p>
 
-# LiveTVOptimize
+This plugin is built and tuned specifically for **my Jellyfin 12.4.x setup**, using ErsatzTV, Dispatcharr and Jellyfin for Android TV. It brought my channel startup time from **15–17 seconds to an average of 3–4 seconds**. It might work for your setup too. These are my observed results, not a promise of the same improvement on every server or client.
 
-Experimental standalone Jellyfin **12.4.x / .NET 10** plugin. No tuner migration, Transcode Guard dependency, JavaScript Injector, upstream change, or custom Jellyfin build is required.
+For starters, **ensure that your channels Direct Play correctly in Jellyfin on the clients you use**. Check the source format, client codec support and bitrate settings first. The plugin applies server-side optimizations to all clients, but it cannot make an unsupported format Direct Play or override a player's own buffering. Some sources and clients still require remuxing.
 
-This is an experimental development release. Compilation and focused local tests are complete; real-server playback, client compatibility and startup improvements have not been validated. The previous investigation's 8–14 second timings describe the unoptimized installation, not this release. A 1–3 second result is a target, not a measured claim.
+If you use ErsatzTV and hit a bitrate limit, try the [ErsatzTV Jellyfin Bridge](https://github.com/nothing2obvi/ersatztv-jellyfin-bridge). It can correct reported stream bitrates. The bridge and Transcode Guard are optional; neither is required by this plugin.
 
-## Install
+## Install and update
 
-**Development testing only. Requires Jellyfin 12.4.x.** The warning above applies to catalog and manual installation alike.
+Requires **Jellyfin 12.4.x / .NET 10**. Add `https://raw.githubusercontent.com/nothing2obvi/jellyfin-plugins/main/manifest.json` in Dashboard → Plugins → Repositories, then install **Live TV Optimizer** and restart Jellyfin. Enable **Enable Live TV Optimizer** in its settings; the master toggle defaults off until you enable it. Keep the other recommended defaults for your first comparison.
 
-For requested development testing through the existing repository, add `https://raw.githubusercontent.com/nothing2obvi/jellyfin-plugins/main/manifest.json` in Dashboard → Plugins → Repositories, then install **LiveTVOptimize** from the catalog and restart Jellyfin. It is deliberately labeled **IN DEVELOPMENT — DO NOT USE**. The plugin's master toggle remains off until enabled in its settings.
+Existing **0.1.2** installations can use Jellyfin's **Update Plugins** task to install **0.1.3** from that enabled repository, then restart Jellyfin. The plugin GUID, assembly filename and XML configuration filename remain unchanged, so the rename retains your settings. Jellyfin creates the new version directory as `Live TV Optimizer_0.1.3.0`; the source folder is now `LiveTVOptimizer`. Do not manually rename the installed DLL or configuration file.
 
-For manual development installation:
+Versions **0.1.0 and 0.1.1** were packaged with automatic updates disabled. Jellyfin skips those installations before consulting the catalog, so select **0.1.3** from the catalog once if you are still on either version. Future packages keep `autoUpdate: true`.
 
-1. Download `LiveTVOptimize_0.1.2_Jellyfin-12.4.zip` from the [development prerelease](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimize-0.1.2).
-2. Stop Jellyfin. Create `LiveTVOptimize_0.1.2.0` inside the server's **data directory / plugins** directory, then extract the ZIP's contents directly into it. On a typical container mount, this is `/config/plugins/LiveTVOptimize_0.1.2.0`. Use the server's actual data directory; do not put it in the Web client directory. The ZIP is flat for compatibility with Jellyfin's catalog installer.
-3. Keep `Jellyfin.Plugin.LiveTVOptimize.dll`, its `.deps.json`, and **`0Harmony.dll` together**. Do not copy test binaries, Jellyfin API assemblies, or a second version of this plugin.
-4. Start Jellyfin. Open Dashboard → Plugins → LiveTVOptimize → Settings.
-5. Turn on **Enable LiveTVOptimize**, retain the recommended settings, and Save. No second restart is needed to enable or disable individual optimizations.
-6. Search the server log for `[LiveTVOptimize]`. Confirm `AddMediaInfoWithProbe`, `GetMediaInfo`, `GetInputModifier` and `AttachMediaSourceInfo` report `status=installed`. Missing hooks leave their corresponding behavior standard. Faster fresh probing requires both `AddMediaInfoWithProbe` and `GetMediaInfo`.
+For manual installation:
 
-The master toggle is initially **off**. This allows installation without silently changing playback before you enable it.
+1. Download `LiveTVOptimizer_0.1.3_Jellyfin-12.4.zip` from the [0.1.3 release](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimizer-0.1.3).
+2. Stop Jellyfin. Create `Live TV Optimizer_0.1.3.0` inside the server's data directory / `plugins` directory and extract the ZIP directly into it. The ZIP is flat for Jellyfin's catalog installer.
+3. Keep `Jellyfin.Plugin.LiveTVOptimize.dll`, its `.deps.json`, **`0Harmony.dll`**, `meta.json` and `live-tv-optimizer.png` together. Remove older manually installed copies while Jellyfin is stopped.
+4. Start Jellyfin, open Dashboard → Plugins → Live TV Optimizer → Settings, enable it and Save.
+5. Search the log for `[LiveTVOptimize]` (the existing diagnostic prefix is retained). Confirm `AddMediaInfoWithProbe`, `GetMediaInfo`, `GetInputModifier` and `AttachMediaSourceInfo` report `status=installed`. Missing hooks leave the corresponding behavior standard.
 
 ## Implemented optimizations
 
@@ -46,7 +45,7 @@ Version 0.1.1 fixed a second source lookup that could skip HLS tuning with `KeyN
 
 Version 0.1.2 adds a validated faster fresh FFprobe path and a bounded initial read burst for actual stream-copy HLS jobs. Both controls default on and apply to every client using an eligible source/path. Observed server traces showed a 5.17-second probe followed by a 2.08-second FFmpeg start on one channel; another channel bypassed FFprobe but still took 6.2 seconds in core FFmpeg startup. These measurements do not establish the cause of every delay or predict this release's improvement. The new NUT probe budget addresses the first case; initial stream connection/data availability, segment boundaries and player buffering can still dominate.
 
-Packages from 0.1.2 enable automatic updates, as requested. Install 0.1.2 explicitly from the catalog if your installed 0.1.0/0.1.1 manifest still has updates disabled; subsequent **Update Plugins** runs can then find later versions. Restart Jellyfin after updating. No running server files are changed by development tooling.
+Version 0.1.3 renames the plugin, adds its image, and publishes a newer catalog/package version with automatic updates enabled. Its startup optimization settings and playback behavior are unchanged from 0.1.2. Restart Jellyfin after updating.
 
 All optimizations are independently reversible in the dashboard. Excluded channel GUIDs override all feature toggles. An empty trusted list enables no enhanced metadata reuse. Settings affect subsequent requests; existing FFmpeg jobs retain their startup parameters until they end.
 
@@ -101,7 +100,7 @@ Use your normal server configuration and the toggle for the initial comparison. 
 - Reduced FFmpeg analysis budgets cannot prove every late track is known. Unsupported, multi-track and advertised-subtitle layouts are excluded from analysis tuning. Sources whose stock metadata omitted tracks may require turning analysis tuning off.
 - A one-second HLS target does not generate new upstream keyframes during remuxing. This is conventional HLS, not LL-HLS or WebRTC, and no client buffer settings are injected.
 - Disabling the plugin restores corresponding core behavior on new requests; it does not repair source defects, terminate other viewers, undo upstream retention, or change existing jobs.
-- No end-to-end benchmarks, live installation, extensive browser automation, or prolonged integration tests were performed for this release.
+- The startup result above is from my own setup. Broad client compatibility and prolonged playback across other setups have not been independently benchmarked.
 
 ## Not implemented
 
@@ -113,17 +112,17 @@ Requires .NET SDK 10 and Python 3. Exact direct dependencies: Jellyfin.Controlle
 
 ```sh
 dotnet restore tests/LiveTVOptimize.Tests.csproj
-dotnet test tests/LiveTVOptimize.Tests.csproj -c Release --no-restore -m:1
-dotnet build Jellyfin.Plugin.LiveTVOptimize.csproj -c Release --no-restore
+dotnet build tests/LiveTVOptimize.Tests.csproj -c Release --no-restore
 python3 scripts/package.py
+dotnet test tests/LiveTVOptimize.Tests.csproj -c Release --no-build --no-restore -m:1
 ```
 
-The package script copies only the plugin, dependency manifest, Harmony and documentation/licenses. Jellyfin framework DLLs, test fixtures and test runners are excluded from the installable ZIP. Both archives exclude local investigation evidence. `artifacts/SHA256SUMS` records archive hashes. The root repository catalog references the development prerelease; the packaged metadata enables automatic updates starting with 0.1.2.
+The package script copies only the plugin, dependency manifest, Harmony, image and documentation/licenses. Jellyfin framework DLLs, test fixtures and test runners are excluded from the installable ZIP. Both archives exclude local investigation evidence. `artifacts/SHA256SUMS` records archive hashes. The root repository catalog references the published release; the packaged metadata enables automatic updates starting with 0.1.2.
 
 ## Uninstall
 
-Disable the master toggle and Save, then stop Jellyfin. Remove only the `LiveTVOptimize_0.1.2.0` plugin directory (and any older LiveTVOptimize version directories), then restart. Optionally remove the plugin's own XML configuration from the server's plugin-configuration directory. Do not remove Jellyfin's core `mediainfo` cache or another plugin's Harmony file. No upstream or tuner changes need reversing.
+Disable the master toggle and Save, then stop Jellyfin. Remove only the `Live TV Optimizer_0.1.3.0` plugin directory (and any older LiveTVOptimize or Live TV Optimizer version directories), then restart. Optionally remove the plugin's own XML configuration from the server's plugin-configuration directory. Do not remove Jellyfin's core `mediainfo` cache or another plugin's Harmony file. No upstream or tuner changes need reversing.
 
 ## License
 
-Plugin source: GPL-2.0-or-later. The vendored test helper comes from Jellyfin v12.4 and is covered by Jellyfin's GPL license; see `tests/Fixtures/NOTICE.txt`. Harmony is MIT-licensed; its license is included with the package.
+Plugin source: GPL-2.0-or-later. The vendored test helper and updater come from Jellyfin v12.4 and is covered by Jellyfin's GPL license; see `tests/Fixtures/NOTICE.txt`. Harmony is MIT-licensed; its license is included with the package.

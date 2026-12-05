@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>LiveTVOptimize</title></head>
+<head><meta charset="utf-8"><title>Live TV Optimizer</title></head>
 <body>
 <div id="LiveTVOptimizeConfig" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
     <div data-role="content"><div class="content-primary">
-        <h1>LiveTVOptimize</h1>
+        <h1>Live TV Optimizer</h1>
         <p>Experimental startup tuning for Jellyfin 12.4.x. Applies to new Live TV playback from all clients, including Android TV, Web and Apple players; recordings and on-demand media use standard Jellyfin behavior.</p>
         <p>Start with the recommended settings below. Actual improvement depends on upstream readiness and keyframe spacing. Transcode Guard is optional and its admission policies remain active.</p>
         <form id="LiveTVOptimizeForm">
-            <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="Enabled"><span>Enable LiveTVOptimize</span></label><div class="fieldDescription checkboxFieldDescription">Turn off to use standard startup on subsequent requests. Existing FFmpeg jobs are not restarted or killed.</div></div>
+            <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="Enabled"><span>Enable Live TV Optimizer</span></label><div class="fieldDescription checkboxFieldDescription">Turn off to use standard startup on subsequent requests. Existing FFmpeg jobs are not restarted or killed.</div></div>
             <h2>HLS startup</h2>
             <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="OptimizeHls"><span>Optimize initial HLS playlist</span></label><div class="fieldDescription checkboxFieldDescription">Request shorter segments and fewer ready segments for HTTP Live TV. Stream copy still waits for upstream keyframes. Lower buffering can increase stalls on an unstable connection.</div></div>
             <div class="inputContainer"><label class="inputLabel" for="SegmentLengthSeconds">Segment target (seconds)</label><input is="emby-input" type="number" id="SegmentLengthSeconds" min="1" max="6" required><div class="fieldDescription">Recommended: 1. Cannot force new keyframes during remuxing; existing smaller targets are preserved.</div></div>

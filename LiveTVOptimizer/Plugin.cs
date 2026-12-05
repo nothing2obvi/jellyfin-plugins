@@ -12,9 +12,9 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public static Plugin? Instance { get; private set; }
 
     public Plugin(IApplicationPaths paths, IXmlSerializer serializer) : base(paths, serializer) => Instance = this;
-    public override string Name => "LiveTVOptimize";
+    public override string Name => "Live TV Optimizer";
     public override Guid Id => PluginId;
-    public override string Description => "Experimental, reversible Live TV HLS startup and stream analysis optimizations for Jellyfin 12.4.";
+    public override string Description => "Live TV startup optimizations tuned for Jellyfin 12.4; results depend on your setup.";
     public IEnumerable<PluginPageInfo> GetPages() =>
     [
         new() { Name = Name, EmbeddedResourcePath = GetType().Namespace + ".Configuration.configPage.html" }

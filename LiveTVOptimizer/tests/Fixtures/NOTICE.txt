@@ -8,3 +8,7 @@ included at the project root as LICENSE.
 This fixture tests the actual helper's interception and is NOT a full Jellyfin
 server. Its Emby.Server.Implementations.dll is test-only and must never be
 installed in a server or included in the plugin package.
+
+InstallationManager.cs is copied unchanged from Jellyfin v12.4,
+Emby.Server.Implementations/Updates/InstallationManager.cs (GPL-2.0-or-later),
+to verify catalog update selection and installation using the actual core updater.

@@ -395,15 +395,23 @@
   },
   {
     "guid": "291646f6-43cf-45f8-b3bc-b863d8d5b351",
-    "name": "LiveTVOptimize",
-    "overview": "IN DEVELOPMENT — DO NOT USE",
-    "description": "WARNING: IN DEVELOPMENT — DO NOT USE. Unfinished Live TV startup optimization for Jellyfin 12.4.x. Playback stability, compatibility and performance are unverified. Published downloads are development artifacts for explicitly requested testing only. The master toggle defaults off. See LiveTVOptimize/README.md before any development testing.",
+    "name": "Live TV Optimizer",
+    "overview": "On my setup, startup dropped from 15–17 seconds to an average of 3–4 seconds; results may vary.",
+    "description": "Live TV startup optimizations tuned for my Jellyfin 12.4.x, ErsatzTV and Dispatcharr setup; they might work for yours too. First ensure your channels Direct Play in Jellyfin. For ErsatzTV bitrate limits, try https://github.com/nothing2obvi/ersatztv-jellyfin-bridge. Applies server-side tuning to all clients using eligible playback paths, with or without Transcode Guard. Enable the master toggle after installing. See LiveTVOptimizer/README.md.",
     "owner": "nothing2obvi",
     "category": "Live TV",
     "versions": [
       {
+        "version": "0.1.3.0",
+        "changelog": "Rename to Live TV Optimizer while preserving the plugin GUID, assembly and settings. Add plugin artwork and setup guidance, including my observed 15–17 second to average 3–4 second startup improvement. Publish a newer update version with automatic updates enabled and a 12.4.0 minimum ABI. Startup behavior is unchanged from 0.1.2. Run Update Plugins from 0.1.2 and restart Jellyfin. Older 0.1.0/0.1.1 installs need one catalog install because those versions disabled updates.",
+        "targetAbi": "12.4.0",
+        "sourceUrl": "https://github.com/nothing2obvi/jellyfin-plugins/releases/download/livetvoptimizer-0.1.3/LiveTVOptimizer_0.1.3_Jellyfin-12.4.zip",
+        "checksum": "0fbd7b96576565025fbd987fd7fed3f0",
+        "timestamp": "2026-12-05T14:35:26Z"
+      },
+      {
         "version": "0.1.2.0",
-        "changelog": "IN DEVELOPMENT — DO NOT USE. Add default-on validated faster fresh NUT probing with a normal-path fallback, and a bounded initial read burst for actual HLS stream-copy jobs on FFmpeg 8+. Preserve client compatibility and playback/admission classification. Enable future Update Plugins updates in package metadata. 63 focused tests passed; end-to-end speed improvement remains unmeasured. Restart Jellyfin after installing. Existing 0.1.0/0.1.1 installations with updates disabled need this version installed explicitly once.",
+        "changelog": "Add default-on validated faster fresh NUT probing with a normal-path fallback, and a bounded initial read burst for actual HLS stream-copy jobs on FFmpeg 8+. Preserve client compatibility and playback/admission classification. Enable future Update Plugins updates in package metadata. 63 focused tests passed; end-to-end speed improvement remains unmeasured. Restart Jellyfin after installing. Existing 0.1.0/0.1.1 installations with updates disabled need this version installed explicitly once.",
         "targetAbi": "12.4.0.0",
         "sourceUrl": "https://github.com/nothing2obvi/jellyfin-plugins/releases/download/livetvoptimize-0.1.2/LiveTVOptimize_0.1.2_Jellyfin-12.4.zip",
         "checksum": "026629dbbc0340deadd84ef8d58e396c",
@@ -411,7 +419,7 @@
       },
       {
         "version": "0.1.1.0",
-        "changelog": "IN DEVELOPMENT — DO NOT USE. Remove all client opt-in gates, fix skipped HLS tuning by using the source already resolved by core, and cover additional HLS, playback-info, body-based live-open and progressive routes. 41 focused tests passed; live startup improvement remains unverified. Restart Jellyfin after updating.",
+        "changelog": "Remove all client opt-in gates, fix skipped HLS tuning by using the source already resolved by core, and cover additional HLS, playback-info, body-based live-open and progressive routes. 41 focused tests passed; live startup improvement remains unverified. Restart Jellyfin after updating.",
         "targetAbi": "12.4.0.0",
         "sourceUrl": "https://github.com/nothing2obvi/jellyfin-plugins/releases/download/livetvoptimize-0.1.1/LiveTVOptimize_0.1.1_Jellyfin-12.4.zip",
         "checksum": "50cc70c106a6737828bce4c158aa87ae",
@@ -419,12 +427,13 @@
       },
       {
         "version": "0.1.0.0",
-        "changelog": "IN DEVELOPMENT — DO NOT USE. Initial development build: HLS startup filter, conditional input analysis, pre-probe delay removal, opt-in full metadata reuse and diagnostics. Local compilation and focused tests only; live playback and end-to-end speedup unverified.",
+        "changelog": "Initial development build: HLS startup filter, conditional input analysis, pre-probe delay removal, opt-in full metadata reuse and diagnostics. Local compilation and focused tests only; live playback and end-to-end speedup unverified.",
         "targetAbi": "12.4.0.0",
         "sourceUrl": "https://github.com/nothing2obvi/jellyfin-plugins/releases/download/livetvoptimize-0.1.0/LiveTVOptimize_0.1.0_Jellyfin-12.4.zip",
         "checksum": "fb612e44ac160b621e5c75d015d2870b",
         "timestamp": "2026-12-05T03:19:38Z"
       }
-    ]
+    ],
+    "imageUrl": "https://raw.githubusercontent.com/nothing2obvi/jellyfin-plugins/main/LiveTVOptimizer/assets/live-tv-optimizer.png"
   }
 ]

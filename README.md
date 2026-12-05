@@ -1,7 +1,3 @@
-# ⚠️ LiveTVOptimize: IN DEVELOPMENT — DO NOT USE
-
-**LiveTVOptimize is unfinished development software. Do not install or use it for normal playback. Its downloads are provided only for explicitly requested development testing. This warning applies specifically to LiveTVOptimize.**
-
 # nothing2obvi Jellyfin Plugins
 
 <p>
@@ -109,13 +105,17 @@ Preview music-credit discrepancies or apply reversible removal of eligible extra
 
 ---
 
-### LiveTVOptimize
+### Live TV Optimizer
 
-> **⚠️ IN DEVELOPMENT — DO NOT USE.** Unfinished Live TV startup optimization. Playback compatibility, stability and speed improvements are unverified. Published packages are development artifacts for explicitly requested testing only.
+<p align="center"><img src="LiveTVOptimizer/assets/live-tv-optimizer.png" alt="Live TV Optimizer" width="640" /></p>
 
-Targets **Jellyfin 12.4.x**. Includes configurable HLS startup tuning, probe-delay removal, conditional input-analysis limits, optional validated metadata reuse, and diagnostic logging. Transcode Guard is optional; its admission path is preserved. The master toggle defaults off.
+Built and tuned specifically for my **Jellyfin 12.4.x, ErsatzTV and Dispatcharr setup**. It brought my channel startup time from **15–17 seconds to an average of 3–4 seconds**. It might work for yours too; results depend on your setup and client.
 
-[Development status, installation and limitations](LiveTVOptimize/README.md) · [Development prerelease](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimize-0.1.2)
+For starters, **ensure that your channels Direct Play in Jellyfin on the clients you use**. If you use ErsatzTV and hit a bitrate limit, try the [ErsatzTV Jellyfin Bridge](https://github.com/nothing2obvi/ersatztv-jellyfin-bridge).
+
+Includes HLS startup tuning, probe-delay removal, validated faster NUT probing, stream-copy startup bursts, conditional input-analysis limits and diagnostics. Applies to all clients using eligible playback paths. Transcode Guard is optional; its admission path is preserved. The master toggle defaults off until enabled.
+
+[Setup, installation and limitations](LiveTVOptimizer/README.md) · [Latest release](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimizer-0.1.3)
 
 ---
 
@@ -126,7 +126,7 @@ Targets **Jellyfin 12.4.x**. Includes configurable HLS startup tuning, probe-del
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file. LiveTVOptimize has a separate GPL-2.0-or-later license; see [LiveTVOptimize/LICENSE](LiveTVOptimize/LICENSE). Bundled dependencies retain their own licenses.
+MIT License - see [LICENSE](LICENSE) file. Live TV Optimizer has a separate GPL-2.0-or-later license; see [Live TV Optimizer/LICENSE](LiveTVOptimizer/LICENSE). Bundled dependencies retain their own licenses.
 
 ## Author
 
