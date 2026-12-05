@@ -9,6 +9,10 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public int SegmentLengthSeconds { get; set; } = 1;
     public int MinimumSegments { get; set; } = 1;
     public bool RemoveProbeDelay { get; set; } = true;
+    public bool OptimizeStreamCopyStartup { get; set; } = true;
+    public int StreamCopyBurstSeconds { get; set; } = 3;
+    public bool OptimizeFreshNutProbe { get; set; } = true;
+    public int FreshProbeAnalyzeDurationMs { get; set; } = 1000;
     public bool OptimizeInputAnalysis { get; set; } = true;
     public int AnalyzeDurationMs { get; set; } = 1000;
     public int ProbeSizeBytes { get; set; } = 1048576;

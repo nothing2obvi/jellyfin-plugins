@@ -7,8 +7,8 @@ import shutil
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.1"
-NAME = "LiveTVOptimize_0.1.1.0"
+VERSION = "0.1.2"
+NAME = "LiveTVOptimize_0.1.2.0"
 OUT = ROOT / "artifacts"
 BUILD = ROOT / "bin" / "Release" / "net10.0"
 REQUIRED = ["Jellyfin.Plugin.LiveTVOptimize.dll", "Jellyfin.Plugin.LiveTVOptimize.deps.json", "0Harmony.dll"]
@@ -36,8 +36,8 @@ def main():
         "guid": "291646f6-43cf-45f8-b3bc-b863d8d5b351", "name": "LiveTVOptimize",
         "description": "IN DEVELOPMENT — DO NOT USE. Unfinished Live TV startup optimization for Jellyfin 12.4.x; development testing only.",
         "overview": "IN DEVELOPMENT — DO NOT USE",
-        "owner": "LiveTVOptimize", "category": "Live TV", "version": "0.1.1.0",
-        "targetAbi": "12.4.0.0", "status": "Active", "autoUpdate": False,
+        "owner": "LiveTVOptimize", "category": "Live TV", "version": "0.1.2.0",
+        "targetAbi": "12.4.0.0", "status": "Active", "autoUpdate": True,
         "assemblies": ["Jellyfin.Plugin.LiveTVOptimize.dll"]
     }, indent=2) + "\n")
     binary = OUT / f"LiveTVOptimize_{VERSION}_Jellyfin-12.4.zip"

@@ -8,6 +8,9 @@ internal sealed class PlaybackScope : IDisposable
     public Guid ChannelId { get; }
     public string Correlation { get; } = Guid.NewGuid().ToString("N")[..8];
     public int ProbeCalls;
+    public int LiveProbeDepth;
+    public bool FreshProbeApplied;
+    public bool StreamCopyBurstApplied;
     public bool InputAnalysisApplied;
     public bool MetadataReused;
     public bool IsHls;

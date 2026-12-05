@@ -53,8 +53,8 @@ public sealed class RuntimeHooks : IHostedService
             typeof(Task<TranscodingJob>), nameof(TimingPrefix), nameof(FfmpegPostfix));
         TryPatch("Emby.Server.Implementations", "Emby.Server.Implementations.Library.MediaSourceManager", "CloseLiveStream",
             [typeof(string)], typeof(Task), nameof(TimingPrefix), nameof(ClosePostfix));
-        _logger.LogInformation("[LiveTVOptimize] Ready: probeHook={Probe}; inputAnalysisHook={Analysis}; HlsHook={Hls}; all clients eligible; ITranscodeManager registration untouched; no prewarming jobs",
-            _runtime.ProbeOptimizationInstalled, _runtime.AnalysisOptimizationInstalled, _runtime.HlsOptimizationInstalled);
+        _logger.LogInformation("[LiveTVOptimize] Ready: probeHook={Probe}; inputAnalysisHook={Analysis}; HlsHook={Hls}; freshNutProbeHook={FreshProbe}; all clients eligible; ITranscodeManager registration untouched; no prewarming jobs",
+            _runtime.ProbeOptimizationInstalled, _runtime.AnalysisOptimizationInstalled, _runtime.HlsOptimizationInstalled, _runtime.ProbeObservationInstalled);
         return Task.CompletedTask;
     }
 
@@ -65,7 +65,7 @@ public sealed class RuntimeHooks : IHostedService
             var target = Assembly.Load(assembly).GetType(type)?.GetMethod(name, BindingFlags.Instance | BindingFlags.Public, parameters);
             if (target is null || target.ReturnType != returns) throw new MissingMethodException();
             var otherPrefixes = Harmony.GetPatchInfo(target)?.Prefixes.Any(p => p.owner != Owner) == true;
-            if (otherPrefixes && (name == "AddMediaInfoWithProbe" || name == "GetInputModifier" || name == "AttachMediaSourceInfo"))
+            if (otherPrefixes && (name == "AddMediaInfoWithProbe" || name == "GetInputModifier" || name == "AttachMediaSourceInfo" || name == "GetMediaInfo"))
                 throw new InvalidOperationException("Another plugin owns a prefix");
             resolved?.Invoke(target);
             _harmony!.Patch(target,
@@ -99,7 +99,7 @@ public sealed class RuntimeHooks : IHostedService
         if (InvokeOriginal.Value != 0 || runtime is null || scope is null || !runtime.Enabled(scope.ChannelId)
             || !StartupPolicy.HttpLiveSource(mediaSource)) return true;
         var c = runtime.Configuration;
-        if (!c.RemoveProbeDelay && !(c.EnableMetadataCache && StartupPolicy.ContainsChannel(c.TrustedChannelIds, scope.ChannelId))) return true;
+        if (!c.RemoveProbeDelay && !c.OptimizeFreshNutProbe && !(c.EnableMetadataCache && StartupPolicy.ContainsChannel(c.TrustedChannelIds, scope.ChannelId))) return true;
         var method = _probeMethod!;
         __result = runtime.OptimizeProbeAsync(mediaSource, isAudio, cacheKey, addProbeDelay, cancellationToken, delay =>
             RunOriginalProbe(method, __instance, mediaSource, isAudio, cacheKey, delay, cancellationToken));
@@ -127,42 +127,61 @@ public sealed class RuntimeHooks : IHostedService
     {
         var runtime = _active;
         var scope = PlaybackScope.Current;
-        if (runtime is null || scope is null || !runtime.Enabled(scope.ChannelId) || !runtime.Configuration.OptimizeInputAnalysis) return;
-        if (!StartupPolicy.FastAnalysisEligible(state.MediaSource))
-        {
-            runtime.Log("input-analysis", "skipped=unsupported-container-incomplete-metadata-or-subtitles");
-            return;
-        }
+        if (runtime is null || scope is null || !runtime.Enabled(scope.ChannelId)) return;
+        var original = __result;
         try
         {
-            var result = StartupPolicy.LimitAnalysis(__result, runtime.Configuration);
-            scope.InputAnalysisApplied = result != __result;
-            __result = result;
-            runtime.Log("input-analysis", "applied={Applied}; analyzeBudgetMs={Analyze}; probeBudgetBytes={Probe}; codecs-mapping-timestamps unchanged",
-                scope.InputAnalysisApplied, Math.Clamp(runtime.Configuration.AnalyzeDurationMs, 250, 10000), Math.Clamp(runtime.Configuration.ProbeSizeBytes, 32768, 100_000_000));
+            if (runtime.Configuration.OptimizeInputAnalysis)
+            {
+                if (StartupPolicy.FastAnalysisEligible(state.MediaSource))
+                {
+                    var result = StartupPolicy.LimitAnalysis(__result, runtime.Configuration);
+                    scope.InputAnalysisApplied |= result != __result;
+                    __result = result;
+                    runtime.Log("input-analysis", "applied={Applied}; analyzeBudgetMs={Analyze}; probeBudgetBytes={Probe}; codecs-mapping-timestamps unchanged",
+                        scope.InputAnalysisApplied, Math.Clamp(runtime.Configuration.AnalyzeDurationMs, 250, 10000), Math.Clamp(runtime.Configuration.ProbeSizeBytes, 32768, 100_000_000));
+                }
+                else runtime.Log("input-analysis", "skipped=unsupported-container-incomplete-metadata-or-subtitles");
+            }
+            __result = runtime.OptimizeStreamCopyInput(state, __result);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            runtime.Log("input-analysis", "skipped=internal-error; reason={Reason}", ex.GetType().Name);
+            __result = original;
+            runtime.Log("input-optimization", "skipped=internal-error; reason={Reason}", ex.GetType().Name);
         }
     }
 
     private static void TimingPrefix(out long __state) => __state = Stopwatch.GetTimestamp();
 
-    private static void EncoderPrefix(out long __state)
+    private sealed record ProbeInvocation(long Started, OptimizationRuntime? Runtime, MediaSourceInfo? Expected);
+
+    private static void EncoderPrefix(ref MediaInfoRequest request, out object __state)
     {
-        __state = Stopwatch.GetTimestamp();
+        var started = Stopwatch.GetTimestamp();
+        OptimizationRuntime? runtime = null;
+        MediaSourceInfo? expected = null;
         if (_active is { } r && PlaybackScope.Current is { } scope && r.Enabled(scope.ChannelId))
         {
+            runtime = r;
             Interlocked.Increment(ref scope.ProbeCalls);
             r.Log("FFprobe", "requested=true");
+            var prepared = r.PrepareFreshProbe(request);
+            if (prepared is not null)
+            {
+                expected = request.MediaSource;
+                request = prepared; // private per-call copy; no mutation of the shared source
+            }
         }
+        __state = new ProbeInvocation(started, runtime, expected);
     }
 
-    private static void EncoderPostfix(ref Task<MediaInfo> __result, long __state)
+    private static void EncoderPostfix(ref Task<MediaInfo> __result, object __state)
     {
-        if (_active is { } r && PlaybackScope.Current is { } scope && r.Enabled(scope.ChannelId))
-            __result = Observe(__result, r, "FFprobe", __state);
+        var invocation = (ProbeInvocation)__state;
+        if (invocation.Runtime is not { } runtime) return;
+        if (invocation.Expected is not null) __result = runtime.ValidateFreshProbeAsync(__result, invocation.Expected);
+        __result = Observe(__result, runtime, "FFprobe", invocation.Started);
     }
 
     private static void OpenPostfix(ref Task<ILiveStream> __result, long __state)

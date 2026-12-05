@@ -50,14 +50,14 @@ public sealed class StartupFilter : IAsyncActionFilter
             var status = (result.Result as IStatusCodeActionResult)?.StatusCode ?? context.HttpContext.Response.StatusCode;
             var denied = status is 401 or 403 || result.Exception is MediaBrowser.Controller.Net.SecurityException;
             var failed = result.Exception is not null || status >= 400;
-            _runtime.Log(isHls ? "HLS-request" : isInfo ? "playback-info" : "progressive-request", "actionMs={Elapsed}; outcome={Outcome}; HlsApplied={Hls}; inputAnalysisApplied={Analysis}; metadataReused={Cache}",
-                timer.ElapsedMilliseconds, denied ? "policy-denied" : failed ? "failed" : "completed", scope.HlsApplied, scope.InputAnalysisApplied, scope.MetadataReused);
-            if (failed && !denied && result.Exception is not OperationCanceledException && (scope.HlsApplied || scope.InputAnalysisApplied || scope.MetadataReused))
+            _runtime.Log(isHls ? "HLS-request" : isInfo ? "playback-info" : "progressive-request", "actionMs={Elapsed}; outcome={Outcome}; HlsApplied={Hls}; inputAnalysisApplied={Analysis}; freshProbeApplied={FreshProbe}; streamCopyBurstApplied={Burst}; metadataReused={Cache}",
+                timer.ElapsedMilliseconds, denied ? "policy-denied" : failed ? "failed" : "completed", scope.HlsApplied, scope.InputAnalysisApplied, scope.FreshProbeApplied, scope.StreamCopyBurstApplied, scope.MetadataReused);
+            if (failed && !denied && result.Exception is not OperationCanceledException && (scope.HlsApplied || scope.InputAnalysisApplied || scope.FreshProbeApplied || scope.StreamCopyBurstApplied || scope.MetadataReused))
                 _runtime.Fallback(channelId, "startup-failed");
         }
         catch (Exception ex) when (ex is not OperationCanceledException && ex is not OutOfMemoryException && ex is not MediaBrowser.Controller.Net.SecurityException)
         {
-            if (scope.HlsApplied || scope.InputAnalysisApplied || scope.MetadataReused) _runtime.Fallback(channelId, "startup-" + ex.GetType().Name);
+            if (scope.HlsApplied || scope.InputAnalysisApplied || scope.FreshProbeApplied || scope.StreamCopyBurstApplied || scope.MetadataReused) _runtime.Fallback(channelId, "startup-" + ex.GetType().Name);
             throw;
         }
         // A failure is never replayed here: a retry must pass Jellyfin/Transcode Guard admission again.

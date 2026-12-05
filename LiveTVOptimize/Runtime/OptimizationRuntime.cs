@@ -96,10 +96,51 @@ public sealed class OptimizationRuntime
         catch (Exception ex) when (ex is not OutOfMemoryException) { /* Diagnostics must not break playback. */ }
     }
 
+    internal string OptimizeStreamCopyInput(EncodingJobInfo state, string arguments)
+    {
+        var scope = PlaybackScope.Current;
+        if (scope is null || !scope.IsHls || !Enabled(scope.ChannelId) || !Configuration.OptimizeStreamCopyStartup) return arguments;
+        if (state is not MediaBrowser.Controller.Streaming.StreamState stream
+            || !string.Equals(stream.OutputVideoCodec, "copy", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(stream.OutputAudioCodec, "copy", StringComparison.OrdinalIgnoreCase)
+            || !StartupPolicy.HttpLiveSource(state.MediaSource)
+            || !string.Equals(state.MediaSource.Container, "nut", StringComparison.OrdinalIgnoreCase))
+        { Log("stream-copy-startup", "skipped=not-nut-http-live-hls-with-both-codecs-copy"); return arguments; }
+        if (_encoder.EncoderVersion is not { } version || version < new Version(8, 0))
+        { Log("stream-copy-startup", "skipped=requires-FFmpeg-8-or-later"); return arguments; }
+        var result = StreamCopyPolicy.InitialBurst(arguments, Configuration.StreamCopyBurstSeconds);
+        scope.StreamCopyBurstApplied |= result != arguments;
+        Log("stream-copy-startup", "applied={Applied}; initialBurstSeconds={Seconds}; nativePacingAfterBurst=true; classificationUnchanged=true",
+            result != arguments, Math.Clamp(Configuration.StreamCopyBurstSeconds, 1, 6));
+        return result;
+    }
+
+    internal MediaInfoRequest? PrepareFreshProbe(MediaInfoRequest request)
+    {
+        var scope = PlaybackScope.Current;
+        if (scope is null || scope.LiveProbeDepth == 0 || !Enabled(scope.ChannelId) || !Configuration.OptimizeFreshNutProbe) return null;
+        var prepared = FreshProbePolicy.Prepare(request, Configuration.FreshProbeAnalyzeDurationMs);
+        if (prepared is null)
+        { Log("fresh-probe", "skipped=unsupported-source-or-existing-smaller-budget"); return null; }
+        scope.FreshProbeApplied = true;
+        Log("fresh-probe", "applied=true; originalAnalyzeMs={Original}; effectiveAnalyzeMs={Effective}; validatesFullResult=true",
+            request.MediaSource.AnalyzeDurationMs, prepared.MediaSource.AnalyzeDurationMs);
+        return prepared;
+    }
+
+    internal async Task<MediaInfo> ValidateFreshProbeAsync(Task<MediaInfo> task, MediaSourceInfo expected)
+    {
+        var info = await task.ConfigureAwait(false);
+        FreshProbePolicy.Validate(info, expected);
+        Log("fresh-probe", "validated=true; reportedTracks={Tracks}; normalCoreCacheAndLifecycle=true", info.MediaStreams.Count);
+        return info;
+    }
+
     internal async Task OptimizeProbeAsync(MediaSourceInfo source, bool isAudio, string? cacheKey, bool originalDelay,
         CancellationToken cancellationToken, Func<bool, Task> original)
     {
         var scope = PlaybackScope.Current!;
+        Interlocked.Increment(ref scope.LiveProbeDepth);
         var config = Configuration;
         var trusted = config.EnableMetadataCache && StartupPolicy.ContainsChannel(config.TrustedChannelIds, scope.ChannelId);
         var timer = Stopwatch.StartNew();
@@ -154,5 +195,6 @@ public sealed class OptimizationRuntime
             cancellationToken.ThrowIfCancellationRequested();
             await original(originalDelay).ConfigureAwait(false);
         }
+        finally { Interlocked.Decrement(ref scope.LiveProbeDepth); }
     }
 }

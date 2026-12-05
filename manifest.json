@@ -402,6 +402,14 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "0.1.2.0",
+        "changelog": "IN DEVELOPMENT — DO NOT USE. Add default-on validated faster fresh NUT probing with a normal-path fallback, and a bounded initial read burst for actual HLS stream-copy jobs on FFmpeg 8+. Preserve client compatibility and playback/admission classification. Enable future Update Plugins updates in package metadata. 63 focused tests passed; end-to-end speed improvement remains unmeasured. Restart Jellyfin after installing. Existing 0.1.0/0.1.1 installations with updates disabled need this version installed explicitly once.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/nothing2obvi/jellyfin-plugins/releases/download/livetvoptimize-0.1.2/LiveTVOptimize_0.1.2_Jellyfin-12.4.zip",
+        "checksum": "026629dbbc0340deadd84ef8d58e396c",
+        "timestamp": "2026-12-05T04:00:39Z"
+      },
+      {
         "version": "0.1.1.0",
         "changelog": "IN DEVELOPMENT — DO NOT USE. Remove all client opt-in gates, fix skipped HLS tuning by using the source already resolved by core, and cover additional HLS, playback-info, body-based live-open and progressive routes. 41 focused tests passed; live startup improvement remains unverified. Restart Jellyfin after updating.",
         "targetAbi": "12.4.0.0",
