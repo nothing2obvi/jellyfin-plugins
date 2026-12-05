@@ -8,7 +8,6 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public bool OptimizeHls { get; set; } = true;
     public int SegmentLengthSeconds { get; set; } = 1;
     public int MinimumSegments { get; set; } = 1;
-    public bool OptimizeOtherClients { get; set; }
     public bool RemoveProbeDelay { get; set; } = true;
     public bool OptimizeInputAnalysis { get; set; } = true;
     public int AnalyzeDurationMs { get; set; } = 1000;

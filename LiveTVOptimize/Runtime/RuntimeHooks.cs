@@ -39,6 +39,9 @@ public sealed class RuntimeHooks : IHostedService
         _runtime.ProbeOptimizationInstalled = TryPatch("Emby.Server.Implementations", "Emby.Server.Implementations.Library.LiveStreamHelper",
             "AddMediaInfoWithProbe", [typeof(MediaSourceInfo), typeof(bool), typeof(string), typeof(bool), typeof(CancellationToken)],
             typeof(Task), nameof(ProbePrefix), null, method => _probeMethod = method);
+        _runtime.HlsOptimizationInstalled = TryPatch("MediaBrowser.Controller", "MediaBrowser.Controller.MediaEncoding.EncodingHelper",
+            "AttachMediaSourceInfo", [typeof(EncodingJobInfo), typeof(EncodingOptions), typeof(MediaSourceInfo), typeof(string)],
+            typeof(void), null, nameof(SourcePostfix));
         _runtime.AnalysisOptimizationInstalled = TryPatch("MediaBrowser.Controller", "MediaBrowser.Controller.MediaEncoding.EncodingHelper",
             "GetInputModifier", [typeof(EncodingJobInfo), typeof(EncodingOptions), typeof(string)], typeof(string), null, nameof(InputPostfix));
         _runtime.ProbeObservationInstalled = TryPatch("MediaBrowser.MediaEncoding", "MediaBrowser.MediaEncoding.Encoder.MediaEncoder",
@@ -50,8 +53,8 @@ public sealed class RuntimeHooks : IHostedService
             typeof(Task<TranscodingJob>), nameof(TimingPrefix), nameof(FfmpegPostfix));
         TryPatch("Emby.Server.Implementations", "Emby.Server.Implementations.Library.MediaSourceManager", "CloseLiveStream",
             [typeof(string)], typeof(Task), nameof(TimingPrefix), nameof(ClosePostfix));
-        _logger.LogInformation("[LiveTVOptimize] Ready: probeHook={Probe}; inputAnalysisHook={Analysis}; HLS=MVC filter; ITranscodeManager registration untouched; no prewarming jobs",
-            _runtime.ProbeOptimizationInstalled, _runtime.AnalysisOptimizationInstalled);
+        _logger.LogInformation("[LiveTVOptimize] Ready: probeHook={Probe}; inputAnalysisHook={Analysis}; HlsHook={Hls}; all clients eligible; ITranscodeManager registration untouched; no prewarming jobs",
+            _runtime.ProbeOptimizationInstalled, _runtime.AnalysisOptimizationInstalled, _runtime.HlsOptimizationInstalled);
         return Task.CompletedTask;
     }
 
@@ -62,7 +65,7 @@ public sealed class RuntimeHooks : IHostedService
             var target = Assembly.Load(assembly).GetType(type)?.GetMethod(name, BindingFlags.Instance | BindingFlags.Public, parameters);
             if (target is null || target.ReturnType != returns) throw new MissingMethodException();
             var otherPrefixes = Harmony.GetPatchInfo(target)?.Prefixes.Any(p => p.owner != Owner) == true;
-            if (otherPrefixes && (name == "AddMediaInfoWithProbe" || name == "GetInputModifier"))
+            if (otherPrefixes && (name == "AddMediaInfoWithProbe" || name == "GetInputModifier" || name == "AttachMediaSourceInfo"))
                 throw new InvalidOperationException("Another plugin owns a prefix");
             resolved?.Invoke(target);
             _harmony!.Patch(target,
@@ -115,12 +118,16 @@ public sealed class RuntimeHooks : IHostedService
         finally { InvokeOriginal.Value--; }
     }
 
+    private static void SourcePostfix(EncodingJobInfo state, MediaSourceInfo mediaSource)
+    {
+        _active?.ApplyResolvedHls(state, mediaSource);
+    }
+
     private static void InputPostfix(EncodingJobInfo state, ref string __result)
     {
         var runtime = _active;
         var scope = PlaybackScope.Current;
         if (runtime is null || scope is null || !runtime.Enabled(scope.ChannelId) || !runtime.Configuration.OptimizeInputAnalysis) return;
-        if (!scope.CompatibleClient) { runtime.Log("input-analysis", "skipped=client-compatibility"); return; }
         if (!StartupPolicy.FastAnalysisEligible(state.MediaSource))
         {
             runtime.Log("input-analysis", "skipped=unsupported-container-incomplete-metadata-or-subtitles");

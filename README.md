@@ -115,7 +115,7 @@ Preview music-credit discrepancies or apply reversible removal of eligible extra
 
 Targets **Jellyfin 12.4.x**. Includes configurable HLS startup tuning, probe-delay removal, conditional input-analysis limits, optional validated metadata reuse, and diagnostic logging. Transcode Guard is optional; its admission path is preserved. The master toggle defaults off.
 
-[Development status, installation and limitations](LiveTVOptimize/README.md) · [Development prerelease](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimize-0.1.0)
+[Development status, installation and limitations](LiveTVOptimize/README.md) · [Development prerelease](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimize-0.1.1)
 
 ---
 

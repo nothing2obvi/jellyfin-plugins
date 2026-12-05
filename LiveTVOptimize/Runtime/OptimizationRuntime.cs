@@ -27,6 +27,7 @@ public sealed class OptimizationRuntime
     public bool VersionSupported { get; }
     internal bool ProbeObservationInstalled { get; set; }
     internal bool ProbeOptimizationInstalled { get; set; }
+    internal bool HlsOptimizationInstalled { get; set; }
     internal bool AnalysisOptimizationInstalled { get; set; }
     internal PluginConfiguration Configuration => _configuration();
 
@@ -53,6 +54,23 @@ public sealed class OptimizationRuntime
             _failures.Remove(channelId);
             return true;
         }
+    }
+
+    internal void ApplyResolvedHls(MediaBrowser.Controller.MediaEncoding.EncodingJobInfo state, MediaSourceInfo source)
+    {
+        var scope = PlaybackScope.Current;
+        if (scope is null || !scope.IsHls || !Enabled(scope.ChannelId) || !Configuration.OptimizeHls
+            || state is not MediaBrowser.Controller.Streaming.StreamState stream) return;
+        if (!StartupPolicy.HttpLiveSource(source))
+        { Log("HLS", "skipped=non-http-looping-or-non-live-source"); return; }
+        var request = stream.Request;
+        var oldLength = request.SegmentLength;
+        var oldMinimum = request.MinSegments;
+        request.SegmentLength = StartupPolicy.Shorter(oldLength, Configuration.SegmentLengthSeconds, 6);
+        request.MinSegments = oldMinimum == 0 ? 0 : StartupPolicy.Shorter(oldMinimum, Configuration.MinimumSegments, 3);
+        scope.HlsApplied |= oldLength != request.SegmentLength || oldMinimum != request.MinSegments;
+        Log("HLS", "source=core-resolved; effectiveSegmentSeconds={Length}; effectiveMinimumSegments={Minimum}; videoKeyframes=source-dependent",
+            stream.SegmentLength, stream.MinSegments);
     }
 
     internal void Fallback(Guid channel, string reason)

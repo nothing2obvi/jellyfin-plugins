@@ -34,15 +34,6 @@ internal static class StartupPolicy
         && (source.Container == "nut" || source.MediaStreams.All(s => s.Index >= 0))
         && !source.MediaStreams.Any(s => s.Type == MediaStreamType.Subtitle);
 
-    public static bool CompatibleClient(string userAgent, bool otherClients)
-    {
-        if (otherClients) return true;
-        if (userAgent.Contains("iPhone", StringComparison.OrdinalIgnoreCase)
-            || userAgent.Contains("iPad", StringComparison.OrdinalIgnoreCase)
-            || userAgent.Contains("AppleTV", StringComparison.OrdinalIgnoreCase)) return false;
-        return new[] { "Chrome/", "Chromium/", "Firefox/", "Edg/" }.Any(s => userAgent.Contains(s, StringComparison.OrdinalIgnoreCase));
-    }
-
     public static int Shorter(int? original, int requested, int maximum) => original is > 0
         ? Math.Min(original.Value, Math.Clamp(requested, 1, maximum)) : Math.Clamp(requested, 1, maximum);
 

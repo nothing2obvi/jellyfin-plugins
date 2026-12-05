@@ -1,4 +1,6 @@
 using System.Reflection;
+using MediaBrowser.Controller.Streaming;
+using MediaBrowser.Model.Dto;
 using Jellyfin.Plugin.LiveTVOptimize;
 using Jellyfin.Plugin.LiveTVOptimize.Configuration;
 using Jellyfin.Plugin.LiveTVOptimize.Runtime;
@@ -25,8 +27,7 @@ namespace LiveTVOptimize.Tests
             var id = Guid.NewGuid();
             var runtime = new OptimizationRuntime(new(12, 4), () => config, TestSources.Encoder(() => throw new NotSupportedException()), Path.GetTempPath(), NullLogger.Instance);
             var library = InterfaceProxy<ILibraryManager>.Create((m, _) => m.Name == "GetItemById" && channel ? new LiveTvChannel { Id = id } : null);
-            var sources = InterfaceProxy<IMediaSourceManager>.Create((m, _) => m.Name == "GetLiveStream" ? Task.FromResult(TestSources.Live()) : null);
-            var http = new DefaultHttpContext();
+                        var http = new DefaultHttpContext();
             http.Request.Headers.UserAgent = "Mozilla Chrome/158.0 Safari/537.36";
             var controller = typeof(Jellyfin.Api.Controllers.DynamicHlsController);
             var descriptor = new ControllerActionDescriptor
@@ -39,21 +40,31 @@ namespace LiveTVOptimize.Tests
             {
                 ["itemId"] = id, ["liveStreamId"] = "opaque", ["segmentLength"] = null, ["minSegments"] = 2
             }, new object());
-            return (new(runtime, library, sources), runtime, context);
+            return (new(runtime, library), runtime, context);
         }
 
-        private static ActionExecutionDelegate Next(ActionExecutingContext context, int status = 200) => () =>
-            Task.FromResult(new ActionExecutedContext(context, context.Filters, context.Controller) { Result = new StatusCodeResult(status) });
+        private static ActionExecutionDelegate Next(ActionExecutingContext context, OptimizationRuntime? runtime = null, int status = 200) => () =>
+        {
+            if (runtime is not null)
+            {
+                var state = new StreamState(null!, TranscodingJobType.Hls, null!)
+                { Request = new VideoRequestDto { SegmentLength = context.ActionArguments["segmentLength"] as int?, MinSegments = context.ActionArguments["minSegments"] as int? } };
+                runtime.ApplyResolvedHls(state, TestSources.Live());
+                context.ActionArguments["segmentLength"] = state.Request.SegmentLength;
+                context.ActionArguments["minSegments"] = state.Request.MinSegments;
+            }
+            return Task.FromResult(new ActionExecutedContext(context, context.Filters, context.Controller) { Result = new StatusCodeResult(status) });
+        };
 
         [Fact]
         public async Task LiveHlsGetsShorterParametersAndZeroWaitRemainsZero()
         {
-            var (filter, _, context) = Create(new() { Enabled = true });
-            await filter.OnActionExecutionAsync(context, Next(context));
+            var (filter, runtime, context) = Create(new() { Enabled = true });
+            await filter.OnActionExecutionAsync(context, Next(context, runtime));
             Assert.Equal(1, context.ActionArguments["segmentLength"]);
             Assert.Equal(1, context.ActionArguments["minSegments"]);
             context.ActionArguments["minSegments"] = 0;
-            await filter.OnActionExecutionAsync(context, Next(context));
+            await filter.OnActionExecutionAsync(context, Next(context, runtime));
             Assert.Equal(0, context.ActionArguments["minSegments"]);
         }
 
@@ -62,19 +73,24 @@ namespace LiveTVOptimize.Tests
         [InlineData(true, false)]
         public async Task DisabledPluginAndNonChannelsAreUnchanged(bool enabled, bool channel)
         {
-            var (filter, _, context) = Create(new() { Enabled = enabled }, channel);
-            await filter.OnActionExecutionAsync(context, Next(context));
+            var (filter, runtime, context) = Create(new() { Enabled = enabled }, channel);
+            await filter.OnActionExecutionAsync(context, Next(context, runtime));
             Assert.Null(context.ActionArguments["segmentLength"]);
             Assert.Equal(2, context.ActionArguments["minSegments"]);
         }
 
-        [Fact]
-        public async Task SafariKeepsStandardParametersByDefault()
+        [Theory]
+        [InlineData("Version/18.0 Safari/605.1")]
+        [InlineData("Jellyfin-AndroidTV/0.18")]
+        [InlineData("AppleTV CFNetwork")]
+        [InlineData("unknown")]
+        [InlineData("")]
+        public async Task AllClientsReceiveTheSameHlsTuning(string agent)
         {
-            var (filter, _, context) = Create(new() { Enabled = true });
-            context.HttpContext.Request.Headers.UserAgent = "Version/18.0 Safari/605.1";
-            await filter.OnActionExecutionAsync(context, Next(context));
-            Assert.Null(context.ActionArguments["segmentLength"]);
+            var (filter, runtime, context) = Create(new() { Enabled = true });
+            context.HttpContext.Request.Headers.UserAgent = agent;
+            await filter.OnActionExecutionAsync(context, Next(context, runtime));
+            Assert.Equal(1, context.ActionArguments["segmentLength"]);
         }
 
         [Fact]
@@ -82,11 +98,11 @@ namespace LiveTVOptimize.Tests
         {
             var (filter, runtime, context) = Create(new() { Enabled = true });
             var id = (Guid)context.ActionArguments["itemId"]!;
-            await filter.OnActionExecutionAsync(context, Next(context, 500));
+            await filter.OnActionExecutionAsync(context, Next(context, runtime, 500));
             Assert.False(runtime.Enabled(id));
             context.ActionArguments["segmentLength"] = null;
             context.ActionArguments["minSegments"] = 2;
-            await filter.OnActionExecutionAsync(context, Next(context));
+            await filter.OnActionExecutionAsync(context, Next(context, runtime));
             Assert.Null(context.ActionArguments["segmentLength"]);
         }
 
@@ -99,6 +115,44 @@ namespace LiveTVOptimize.Tests
             { calls++; throw new MediaBrowser.Controller.Net.SecurityException("denied"); }));
             Assert.Equal(1, calls);
             Assert.True(runtime.Enabled((Guid)context.ActionArguments["itemId"]!));
+        }
+
+        [Theory]
+        [InlineData(typeof(Jellyfin.Api.Controllers.DynamicHlsController), "GetMasterHlsVideoPlaylist", true)]
+        [InlineData(typeof(Jellyfin.Api.Controllers.DynamicHlsController), "GetVariantHlsVideoPlaylist", true)]
+        [InlineData(typeof(Jellyfin.Api.Controllers.DynamicHlsController), "GetHlsVideoSegment", true)]
+        [InlineData(typeof(Jellyfin.Api.Controllers.VideosController), "GetVideoStream", false)]
+        [InlineData(typeof(Jellyfin.Api.Controllers.MediaInfoController), "GetPlaybackInfo", false)]
+        public async Task PlaybackRoutesEstablishChannelScope(Type controller, string method, bool hls)
+        {
+            var (filter, _, context) = Create(new() { Enabled = true });
+            var descriptor = (ControllerActionDescriptor)context.ActionDescriptor;
+            descriptor.ControllerTypeInfo = controller.GetTypeInfo();
+            descriptor.MethodInfo = controller.GetMethod(method)!;
+            await filter.OnActionExecutionAsync(context, () =>
+            {
+                Assert.NotNull(PlaybackScope.Current);
+                Assert.Equal(hls, PlaybackScope.Current.IsHls);
+                return Next(context)();
+            });
+            Assert.Null(PlaybackScope.Current);
+        }
+
+        [Fact]
+        public async Task SeparateOpenUsesBodyChannelId()
+        {
+            var (filter, _, context) = Create(new() { Enabled = true });
+            var descriptor = (ControllerActionDescriptor)context.ActionDescriptor;
+            descriptor.ControllerTypeInfo = typeof(Jellyfin.Api.Controllers.MediaInfoController).GetTypeInfo();
+            descriptor.MethodInfo = descriptor.ControllerTypeInfo.GetMethod("OpenLiveStream")!;
+            var id = (Guid)context.ActionArguments["itemId"]!;
+            context.ActionArguments["itemId"] = null;
+            context.ActionArguments["openLiveStreamDto"] = new Jellyfin.Api.Models.MediaInfoDtos.OpenLiveStreamDto { ItemId = id };
+            await filter.OnActionExecutionAsync(context, () =>
+            {
+                Assert.Equal(id, PlaybackScope.Current?.ChannelId);
+                return Next(context)();
+            });
         }
 
         [Theory]
@@ -135,5 +189,22 @@ namespace LiveTVOptimize.Tests
 namespace Jellyfin.Api.Controllers
 {
     // Supplies an MVC action descriptor without starting a server or accessing a Jellyfin installation.
-    public sealed class DynamicHlsController { public void GetLiveHlsStream() { } }
+    public sealed class DynamicHlsController
+    {
+        public void GetLiveHlsStream() { }
+        public void GetMasterHlsVideoPlaylist() { }
+        public void GetVariantHlsVideoPlaylist() { }
+        public void GetHlsVideoSegment() { }
+    }
+    public sealed class VideosController { public void GetVideoStream() { } }
+    public sealed class MediaInfoController
+    {
+        public void GetPlaybackInfo() { }
+        public void OpenLiveStream() { }
+    }
+}
+
+namespace Jellyfin.Api.Models.MediaInfoDtos
+{
+    public sealed class OpenLiveStreamDto { public Guid? ItemId { get; set; } }
 }

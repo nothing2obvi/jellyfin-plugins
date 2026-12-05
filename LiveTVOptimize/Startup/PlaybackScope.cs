@@ -10,7 +10,8 @@ internal sealed class PlaybackScope : IDisposable
     public int ProbeCalls;
     public bool InputAnalysisApplied;
     public bool MetadataReused;
-    public bool CompatibleClient;
+    public bool IsHls;
+    public bool HlsApplied;
 
     public PlaybackScope(Guid channelId)
     {

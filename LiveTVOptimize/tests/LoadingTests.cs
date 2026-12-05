@@ -40,6 +40,8 @@ public sealed class LoadingTests
             Assert.True((bool)runtimeType.GetProperty("ProbeOptimizationInstalled", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(runtime)!,
                 failures.TryGetValue("AddMediaInfoWithProbe", out var failure) ? failure.ToString() : "unknown");
             Assert.True((bool)runtimeType.GetProperty("AnalysisOptimizationInstalled", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(runtime)!);
+            Assert.True((bool)runtimeType.GetProperty("HlsOptimizationInstalled", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(runtime)!,
+                failures.TryGetValue("AttachMediaSourceInfo", out var hlsFailure) ? hlsFailure.ToString() : "unknown");
             Assert.Contains(AssemblyLoadContext.Default.Assemblies, a => a.GetName().Name == "0Harmony");
             Assert.DoesNotContain(loadContext.Assemblies, a => a.GetName().Name == "0Harmony");
             await hosted.StopAsync(default);

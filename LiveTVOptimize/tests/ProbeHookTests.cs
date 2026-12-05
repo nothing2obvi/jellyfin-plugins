@@ -22,6 +22,7 @@ public sealed class ProbeHookTests
         {
             Assert.True(runtime.ProbeOptimizationInstalled);
             Assert.True(runtime.AnalysisOptimizationInstalled);
+            Assert.True(runtime.HlsOptimizationInstalled);
             var paths = InterfaceProxy<IApplicationPaths>.Create((_, _) => Path.GetTempPath());
             var helper = new LiveStreamHelper(encoder, NullLogger.Instance, paths);
             using var scope = new PlaybackScope(Guid.NewGuid());

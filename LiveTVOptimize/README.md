@@ -6,7 +6,7 @@
 
 Experimental standalone Jellyfin **12.4.x / .NET 10** plugin. No tuner migration, Transcode Guard dependency, JavaScript Injector, upstream change, or custom Jellyfin build is required.
 
-This is an experimental first release. Compilation and focused local tests are complete; real-server playback, client compatibility and startup improvements have not been validated. The previous investigation's 8–14 second timings describe the unoptimized installation, not this release. A 1–3 second result is a target, not a measured claim.
+This is an experimental development release. Compilation and focused local tests are complete; real-server playback, client compatibility and startup improvements have not been validated. The previous investigation's 8–14 second timings describe the unoptimized installation, not this release. A 1–3 second result is a target, not a measured claim.
 
 ## Install
 
@@ -16,12 +16,12 @@ For requested development testing through the existing repository, add `https://
 
 For manual development installation:
 
-1. Download `LiveTVOptimize_0.1.0_Jellyfin-12.4.zip` from the [development prerelease](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimize-0.1.0).
-2. Stop Jellyfin. Create `LiveTVOptimize_0.1.0.0` inside the server's **data directory / plugins** directory, then extract the ZIP's contents directly into it. On a typical container mount, this is `/config/plugins/LiveTVOptimize_0.1.0.0`. Use the server's actual data directory; do not put it in the Web client directory. The ZIP is flat for compatibility with Jellyfin's catalog installer.
+1. Download `LiveTVOptimize_0.1.1_Jellyfin-12.4.zip` from the [development prerelease](https://github.com/nothing2obvi/jellyfin-plugins/releases/tag/livetvoptimize-0.1.1).
+2. Stop Jellyfin. Create `LiveTVOptimize_0.1.1.0` inside the server's **data directory / plugins** directory, then extract the ZIP's contents directly into it. On a typical container mount, this is `/config/plugins/LiveTVOptimize_0.1.1.0`. Use the server's actual data directory; do not put it in the Web client directory. The ZIP is flat for compatibility with Jellyfin's catalog installer.
 3. Keep `Jellyfin.Plugin.LiveTVOptimize.dll`, its `.deps.json`, and **`0Harmony.dll` together**. Do not copy test binaries, Jellyfin API assemblies, or a second version of this plugin.
 4. Start Jellyfin. Open Dashboard → Plugins → LiveTVOptimize → Settings.
 5. Turn on **Enable LiveTVOptimize**, retain the recommended settings, and Save. No second restart is needed to enable or disable individual optimizations.
-6. Search the server log for `[LiveTVOptimize]`. Confirm the probe and input-analysis hooks report `status=installed`. Missing hooks degrade independently; the MVC HLS optimization can still operate.
+6. Search the server log for `[LiveTVOptimize]`. Confirm `AddMediaInfoWithProbe`, `GetInputModifier` and `AttachMediaSourceInfo` report `status=installed`. Missing hooks leave their corresponding behavior standard.
 
 The master toggle is initially **off**. This allows installation without silently changing playback before you enable it.
 
@@ -29,15 +29,18 @@ The master toggle is initially **off**. This allows installation without silentl
 
 | Feature | Recommended starting value | Behavior and tradeoff |
 | --- | --- | --- |
-| HLS startup filter | On; 1-second target, 1 ready segment | Changes only the authenticated Live TV action's startup arguments for an open HTTP source. Does not return incomplete segments. Keyframes can make segments longer than requested; lower buffering can expose network jitter. |
+| HLS startup tuning | On; 1-second target, 1 ready segment | Uses Jellyfin's already resolved HTTP live source to set segment and readiness parameters before output-path and FFmpeg command generation. Does not return incomplete segments. Keyframes can make segments longer than requested; lower buffering can expose network jitter. |
 | Pre-probe delay removal | On | Removes the artificial wait while keeping actual FFprobe and Jellyfin's existing metadata cache. A failed optimized probe gets one normal probe-path retry. |
 | FFmpeg input analysis limits | On; 1000 ms / 1048576 bytes | Limits standalone analysis options for eligible known NUT/TS H.264 or HEVC sources. Requires one advertised video and audio track, no advertised subtitles, and known indexes for TS. Does not alter FFprobe's budget, codecs, track mapping, timestamp/sync flags, read rate or transcode reasons. |
 | Full metadata reuse | Off | Opt-in for explicitly listed stable channel GUIDs. Learns full metadata from a fresh successful FFprobe, retains all reported tracks, then bypasses FFprobe on valid in-memory cache hits. Default lifetime 60 seconds, capacity 128 entries, hard maximum 1024. |
-| Other-client tuning | Off | Desktop Chromium/Firefox are eligible by default. Safari, iOS, Apple TV and unknown clients retain normal HLS/analysis parameters unless explicitly opted in. |
 | Failure cooldown | 600 seconds | Observable optimized-start failures invalidate enhanced metadata and make subsequent requests for that channel use standard startup. Does not replay HLS actions or bypass admission. |
 | Diagnostics | On for initial testing | Searchable timings and decisions, without source URLs, credentials, raw errors or command lines. |
 
 For the previously observed **NUT / H.264 / AAC** setup, start with HLS, delay removal and input-analysis limits enabled. Leave enhanced metadata reuse off until you verify a source's output format **and stream indexes** remain stable across programs, reconnects and provider failover. A continuous schedule is not proof of stable output. ErsatzTV stream-copy modes and Dispatcharr failover can change the layout.
+
+All clients use the same server-side policy, including Android TV, Web, Safari, iOS, Apple TV and unknown players. There is no client opt-in or user-agent whitelist. The obsolete 0.1.0 `OptimizeOtherClients` configuration value is ignored. HLS settings apply to HLS routes; direct/progressive playback uses applicable probe/input tuning without being forced into HLS. Client-owned buffers and upstream keyframe spacing still affect visible startup.
+
+Version 0.1.1 fixes a second source lookup that could skip HLS tuning with `KeyNotFoundException`. It tunes the source already resolved by Jellyfin, before the core builds output paths and commands. Update the plugin and restart Jellyfin; stop existing playback before comparing a different channel. A reused FFmpeg job retains its original parameters.
 
 All optimizations are independently reversible in the dashboard. Excluded channel GUIDs override all feature toggles. An empty trusted list enables no enhanced metadata reuse. Settings affect subsequent requests; existing FFmpeg jobs retain their startup parameters until they end.
 
@@ -60,7 +63,7 @@ Every optional event starts with `[LiveTVOptimize]` and includes a channel GUID 
 | `upstream-provider-open` | Provider open duration. A basic provider may defer upstream I/O, so this is **not necessarily upstream TTFB**. |
 | `input-analysis` | Whether analysis options changed, configured limits and skip reasons. Unsupported numeric formats are preserved. |
 | `core-FFmpeg-start-completion` | Time awaiting the core startup method, after any outer admission checks. May include waiting for output; not pure process launch time. |
-| `HLS-readiness` | Live playlist action duration, including its readiness wait. Does not measure browser decoding or the first displayed frame. |
+| `HLS-request` | HLS action duration; a live playlist request includes its readiness wait. Polling requests may reuse existing output. Does not measure browser decoding or the first displayed frame. |
 | `fallback` | Failure category and standard-path cooldown. Exception types only. |
 | `cleanup` | Completion of the core close method, identified by a stream hash. Upstream retention remains provider-owned. |
 
@@ -81,10 +84,10 @@ Use your normal server configuration and the toggle for the initial comparison. 
 
 ## Known limits and experimental details
 
-- Runtime hooks are experimental and gated to **12.4.x** with exact method-signature checks. HLS uses MVC's supported action-filter extension point; probing and input analysis use Harmony because those core helpers have no equivalent public hook.
+- Runtime hooks are experimental and gated to **12.4.x** with exact method-signature checks. MVC action filters establish playback scope; probing, resolved-source HLS tuning and input analysis use Harmony because those core helpers have no equivalent public hook.
 - Conflicting prefixes on optimized helper methods cause that hook to stand down. Later-loading patches, inlining, other plugin behavior and future server changes can still affect compatibility. Startup logs identify available hooks.
-- Harmony 2.4.3 is deliberately shared in the default assembly context; loading its merged dynamic-code helpers inside Jellyfin's collectible plugin context is incompatible. The package whitelist loads only the plugin as a plugin assembly. If another component already supplied a different shared Harmony version, runtime hooks stand down and HLS filtering remains available. Harmony stays loaded until server restart, even after hooks are removed.
-- This release optimizes requests whose library item is an actual Live TV channel. Unrecognized actions, missing channel IDs, recordings, VOD, non-HTTP sources and looping sources retain standard behavior. Separate `/LiveStreams/Open` requests without a route/query channel ID also retain standard probing.
+- Harmony 2.4.3 is deliberately shared in the default assembly context; loading its merged dynamic-code helpers inside Jellyfin's collectible plugin context is incompatible. The package whitelist loads only the plugin as a plugin assembly. If another component already supplied a different shared Harmony version, runtime optimizations stand down; diagnostics remain available. Harmony stays loaded until server restart, even after hooks are removed.
+- This release optimizes requests whose library item is an actual Live TV channel. Unrecognized actions, missing channel IDs, recordings, VOD, non-HTTP sources and looping sources retain standard behavior. Separate `/LiveStreams/Open` requests also accept a channel ID from the request body. HLS master, variant, live playlist and segment actions, GET/POST playback info, and progressive video/audio playback establish the same channel scope.
 - Probe-delay removal leaves the stock helper's existing cache and metadata normalization intact. The opt-in enhanced path retains full freshly probed tracks, but reused layouts require a stable-source contract; TTL cannot guarantee transition detection.
 - Reduced analysis budgets cannot prove every late track is known. Unsupported, multi-track and advertised-subtitle layouts are excluded from analysis tuning. Sources whose stock metadata omitted tracks may require turning analysis tuning off.
 - A one-second HLS target does not generate new upstream keyframes during remuxing. This is conventional HLS, not LL-HLS or WebRTC, and no client buffer settings are injected.
@@ -110,7 +113,7 @@ The package script copies only the plugin, dependency manifest, Harmony and docu
 
 ## Uninstall
 
-Disable the master toggle and Save, then stop Jellyfin. Remove only the `LiveTVOptimize_0.1.0.0` plugin directory (and any older LiveTVOptimize version directories), then restart. Optionally remove the plugin's own XML configuration from the server's plugin-configuration directory. Do not remove Jellyfin's core `mediainfo` cache or another plugin's Harmony file. No upstream or tuner changes need reversing.
+Disable the master toggle and Save, then stop Jellyfin. Remove only the `LiveTVOptimize_0.1.1.0` plugin directory (and any older LiveTVOptimize version directories), then restart. Optionally remove the plugin's own XML configuration from the server's plugin-configuration directory. Do not remove Jellyfin's core `mediainfo` cache or another plugin's Harmony file. No upstream or tuner changes need reversing.
 
 ## License
 

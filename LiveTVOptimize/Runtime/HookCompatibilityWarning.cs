@@ -9,7 +9,7 @@ internal sealed class HookCompatibilityWarning : IHostedService
     public HookCompatibilityWarning(ILogger<HookCompatibilityWarning> logger) => _logger = logger;
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _logger.LogWarning("[LiveTVOptimize] Runtime hooks unavailable: {Reason}; HLS filter remains available on supported servers; probe and analysis behavior remain standard", HarmonyBootstrap.Status);
+        _logger.LogWarning("[LiveTVOptimize] Runtime hooks unavailable: {Reason}; playback diagnostics remain available; HLS, probe and analysis behavior remain standard", HarmonyBootstrap.Status);
         return Task.CompletedTask;
     }
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

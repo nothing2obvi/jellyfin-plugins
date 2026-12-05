@@ -402,6 +402,14 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "0.1.1.0",
+        "changelog": "IN DEVELOPMENT — DO NOT USE. Remove all client opt-in gates, fix skipped HLS tuning by using the source already resolved by core, and cover additional HLS, playback-info, body-based live-open and progressive routes. 41 focused tests passed; live startup improvement remains unverified. Restart Jellyfin after updating.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/nothing2obvi/jellyfin-plugins/releases/download/livetvoptimize-0.1.1/LiveTVOptimize_0.1.1_Jellyfin-12.4.zip",
+        "checksum": "50cc70c106a6737828bce4c158aa87ae",
+        "timestamp": "2026-12-05T03:38:23Z"
+      },
+      {
         "version": "0.1.0.0",
         "changelog": "IN DEVELOPMENT — DO NOT USE. Initial development build: HLS startup filter, conditional input analysis, pre-probe delay removal, opt-in full metadata reuse and diagnostics. Local compilation and focused tests only; live playback and end-to-end speedup unverified.",
         "targetAbi": "12.4.0.0",

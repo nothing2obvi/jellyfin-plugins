@@ -13,14 +13,6 @@ public sealed class PolicyTests
     [InlineData("13.0.0", false)]
     public void VersionGateIsNarrow(string version, bool allowed) => Assert.Equal(allowed, StartupPolicy.SupportedVersion(new(version)));
 
-    [Theory]
-    [InlineData("Mozilla Chrome/158.0 Safari/537", true)]
-    [InlineData("Firefox/145.0", true)]
-    [InlineData("Version/18.0 Safari/605.1", false)]
-    [InlineData("iPhone CriOS/158.0", false)]
-    [InlineData("unknown", false)]
-    public void DefaultClientPolicyProtectsNativePlayers(string agent, bool allowed) => Assert.Equal(allowed, StartupPolicy.CompatibleClient(agent, false));
-
     [Fact]
     public void AnalysisOptionsPreserveHeadersAndOtherArguments()
     {
