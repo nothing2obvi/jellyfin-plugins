@@ -1,0 +1,25 @@
+name: Verify a new Version Notifier artifact
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: bash VersionNotifier/build.sh
+      - run: |
+          mkdir -p artifacts
+          cp VersionNotifier/output/*.zip artifacts/
+          cd artifacts
+          sha256sum ./*.zip > SHA256SUMS
+          printf '%s\n' "$GITHUB_SHA" > SOURCE_REVISION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: version-notifier-verified
+          path: artifacts/
+          if-no-files-found: error

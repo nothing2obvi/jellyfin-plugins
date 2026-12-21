@@ -20,3 +20,7 @@ These instructions apply to all chats and agents working in this repository.
 - Verify the supported Jellyfin version, package contents and checksum, existing-install update selection, configuration preservation, and public catalog/download availability before reporting a release ready.
 - Leave unchanged plugins' binaries, catalog entries, settings and admission/playback behavior intact. Check relevant dependencies and optional plugin compatibility when behavior changes.
 - Do not claim universal compatibility with future Jellyfin versions. State the supported versions and verify migrations when Jellyfin changes its APIs.
+
+## Native workflow and Version Notifier
+
+VersionNotifier/ in this monorepo is authoritative. Preserve its GUID, existing plugin layout, version identities, and historical standalone download URLs. Back up installed artifacts and settings, verify Jellyfin ABI, artifact checksum and catalog selection before a rollout. Keep the native server and unrelated plugins separate. Only normal authorized release work installs a new verified plugin artifact; do not install files directly from a working tree. Audit-only, local-only and release-only work does not install or restart.

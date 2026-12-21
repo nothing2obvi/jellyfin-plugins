@@ -1,0 +1,41 @@
+name: Validate maintained Jellyfin plugins
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Validate catalog and test affected plugin projects
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python -m json.tool manifest.json >/dev/null
+          changed=$(git diff --name-only "${BASE:-HEAD^}" HEAD 2>/dev/null || git ls-files)
+          if echo "$changed" | grep -Eq '^(VersionNotifier/|\.github/workflows/native-checks.yml)'; then
+            dotnet test VersionNotifier/tests/VersionNotifier.Tests.csproj -c Release
+          fi
+          if echo "$changed" | grep -q '^ArtistPruner/'; then
+            dotnet test ArtistPruner/tests/ArtistPruner.Tests.csproj -c Release
+          fi
+          if echo "$changed" | grep -q '^LiveTVOptimizer/'; then
+            dotnet test LiveTVOptimizer/tests/LiveTVOptimize.Tests.csproj -c Release
+          fi
+          if echo "$changed" | grep -q '^Jellytag/'; then
+            dotnet test Jellytag/tests/JellyTag.RegressionTests.csproj -c Release
+          fi
+          for folder in JellyfinMediaPlayerNotice jellyfin-plugin-jmp-notice; do
+            if echo "$changed" | grep -q "^$folder/" && [ -f "$folder/tests/JmpNotice.Tests.csproj" ]; then
+              dotnet test "$folder/tests/JmpNotice.Tests.csproj" -c Release
+            fi
+          done

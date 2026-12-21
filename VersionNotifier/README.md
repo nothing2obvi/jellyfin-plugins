@@ -53,3 +53,7 @@ Automated tests exercise grouped and separate-library movies/episodes, selected-
 A real-server check is still needed for dashboard rendering, Jellyfin's actual grouping and permission filtering, and message delivery on your particular clients. Suggested smoke test: play HD and 4K copies in both library layouts, try a restricted user, then stop/switch playback during the delay.
 
 The notification implementation follows Transcode Guard's plain `ISessionManager.SendMessageCommand` pattern. Artwork is the supplied original, losslessly recompressed with unnecessary metadata removed and color information retained.
+
+## Source of truth
+
+Maintain this plugin in the Jellyfin Plugins monorepo. The 1.0.3.0 baseline is identical to standalone source commit [1624e18](https://github.com/nothing2obvi/jellyfin-plugin-version-notifier/commit/1624e180b24f4d087c4b1f480a5e7fb8fd5185f8). Historical standalone tag, catalog and artifact URLs remain supported. Do not overwrite any existing versioned ZIP.
