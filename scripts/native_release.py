@@ -6,9 +6,10 @@ import hashlib
 import json
 import re
 import shutil
+import stat
 import subprocess
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -33,14 +34,18 @@ def unpack(path,plugin,abi,version):
     folder,guid,_=RECIPES[plugin]
     with zipfile.ZipFile(path) as z:
         names=z.namelist()
-        assert len(names)==len(set(names)) and all('/' not in n.strip('/') and '..' not in n.split('/') for n in names), "Unsafe or nested archive"
+        def safe(zi):
+            n=zi.filename
+            parts=n.rstrip('/').split('/')
+            return all(x and x not in ('.','..') and ':' not in x for x in parts) and chr(92) not in n and not stat.S_ISLNK(zi.external_attr >> 16)
+        assert len(names)==len(set(names)) and all(safe(zi) for zi in z.infolist()), "Unsafe native archive"
         assert z.testzip() is None, "Corrupt ZIP"
         meta=json.loads(z.read('meta.json'))
         if meta.get('guid','').lower()!=guid or str(meta.get('targetAbi'))!=abi or str(meta.get('version'))!=version:
             raise ValueError("Archive metadata does not match the selected identity, ABI and version")
-        dlls=[n for n in names if n.lower().endswith('.dll')]
-        assert any(n.startswith('Jellyfin.Plugin.') for n in dlls),"Plugin assembly missing"
-        assert all(n.startswith('Jellyfin.Plugin.') or not n.startswith(('Jellyfin.','MediaBrowser.','Emby.')) for n in dlls),"Jellyfin server DLL cannot be bundled"
+        dlls=[PurePosixPath(n).name for n in names if n.lower().endswith('.dll')]
+        assert any('/' not in n and n.startswith('Jellyfin.Plugin.') and n.lower().endswith('.dll') for n in names),"Plugin assembly missing"
+        assert all(n.startswith('Jellyfin.Plugin.') or not n.lower().startswith(('jellyfin.','mediabrowser.','emby.')) for n in dlls),"Jellyfin server DLL cannot be bundled"
     return meta
 def prepare(tag, output):
     plugin,abi,version=tag_parts(tag)

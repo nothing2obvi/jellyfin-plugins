@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: jellyfin-native-release
+  group: ${{ github.event_name == 'push' && 'jellyfin-native-release' || format('jellyfin-rehearsal-{0}', github.run_id) }}
   cancel-in-progress: false
 jobs:
   build:
