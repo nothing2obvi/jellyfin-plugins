@@ -1,0 +1,70 @@
+name: Build and release one native plugin
+on:
+  push:
+    tags: ['native-*-abi*-v*']
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Existing plugin identity used only for an artifact rehearsal
+        required: true
+        default: native-version-notifier-abi12.0.0.0-v1.0.3.0
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: jellyfin-native-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            9.0.x
+            10.0.x
+      - name: Run tests and package a single plugin ABI
+        env:
+          CANDIDATE: ${{ inputs.candidate || github.ref_name }}
+        run: python scripts/native_release.py build "$CANDIDATE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-plugin-release
+          path: native-out/
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-plugin-release
+          path: native-out/
+      - name: Validate and publish release before adding its catalog entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin tag "$GITHUB_REF_NAME"
+          git merge-base --is-ancestor "$GITHUB_REF_NAME^{commit}" HEAD
+          test "$(jq -r .revision native-out/release.json)" = "$(git rev-parse "$GITHUB_REF_NAME^{commit}")"
+          python scripts/native_release.py check native-out/release.json
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "This version already exists. Refusing to overwrite."
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" native-out/* --verify-tag --draft --title "$GITHUB_REF_NAME" --notes-file native-out/SHA256SUMS
+          gh release edit "$GITHUB_REF_NAME" --draft=false
+          python scripts/native_release.py catalog native-out/release.json
+          git add manifest.json VersionNotifier/manifest.json
+          git -c user.email='41898282+github-actions[bot]@users.noreply.github.com' -c user.name='github-actions[bot]' commit -m "Catalog $GITHUB_REF_NAME"
+          git push origin HEAD:main

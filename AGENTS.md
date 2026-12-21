@@ -24,3 +24,5 @@ These instructions apply to all chats and agents working in this repository.
 ## Native workflow and Version Notifier
 
 VersionNotifier/ in this monorepo is authoritative. Preserve its GUID, existing plugin layout, version identities, and historical standalone download URLs. Back up installed artifacts and settings, verify Jellyfin ABI, artifact checksum and catalog selection before a rollout. Keep the native server and unrelated plugins separate. Only normal authorized release work installs a new verified plugin artifact; do not install files directly from a working tree. Audit-only, local-only and release-only work does not install or restart.
+
+For automated native plugin validation, tagged release and catalog update, follow NATIVE-RELEASES.md. A validation dispatch publishes only CI artifacts. Never overwrite an existing plugin version or restart Jellyfin to reinstall a byte-identical plugin.
