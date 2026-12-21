@@ -62,7 +62,13 @@ def prepare(tag, output):
         command('dotnet','test',str(test),'-c','Release',where=folder)
     if plugin!='live-tv-optimizer':
         command('bash','build.sh',*targets[abi],where=folder)
-    zip_paths=[q for q in folder.glob('**/*.zip') if 'bin' not in q.parts and 'obj' not in q.parts]
+    if plugin=='live-tv-optimizer':
+        stage=folder/'artifacts'
+        package=json.loads((stage/'release-candidate.json').read_text())['asset']
+        assert PurePosixPath(package).name==package
+        zip_paths=[stage/package]  # The separate source archive is never a plugin candidate.
+    else:
+        zip_paths=[q for q in folder.glob('**/*.zip') if 'bin' not in q.parts and 'obj' not in q.parts]
     matched=[]
     for path in zip_paths:
         try: meta=unpack(path,plugin,abi,version)
