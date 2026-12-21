@@ -1,5 +1,7 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Emby.Server.Implementations.Updates;
 using Jellyfin.Plugin.LiveTVOptimize;
 using MediaBrowser.Common.Configuration;
@@ -24,12 +26,31 @@ public sealed class CatalogUpdateTests
     [InlineData("12.4.0", true)]
     [InlineData("12.4.0.0", true)]
     [InlineData("12.4.0.0", false)]
-    public async Task CoreUpdaterSelectsRenamedPackageAndInstallsActualRelease(string hostVersion, bool autoUpdate)
+    [InlineData("12.4.0.0", true, true)]
+    public async Task CoreUpdaterSelectsRenamedPackageAndInstallsActualRelease(string hostVersion, bool autoUpdate, bool corruptPackage = false)
     {
-        var zip = Path.Combine(Root, "artifacts", "LiveTVOptimizer_0.1.3_Jellyfin-12.4.zip");
-        Assert.True(File.Exists(zip), "Build Release and run scripts/package.py before testing the release package.");
-        var catalog = await File.ReadAllBytesAsync(Path.Combine(Root, "..", "manifest.json"));
-        var binary = await File.ReadAllBytesAsync(zip);
+        var artifacts = Path.Combine(Root, "artifacts");
+        var candidatePath = Path.Combine(artifacts, "release-candidate.json");
+        Assert.True(File.Exists(candidatePath), "Build Release and run scripts/package.py before testing the release package.");
+        using var candidateDoc = JsonDocument.Parse(await File.ReadAllBytesAsync(candidatePath));
+        var candidate = candidateDoc.RootElement;
+        var version = candidate.GetProperty("version").GetString()!;
+        var abi = candidate.GetProperty("abi").GetString()!;
+        var binary = await File.ReadAllBytesAsync(Path.Combine(artifacts, candidate.GetProperty("asset").GetString()!));
+        // Rehearse adding the staged bytes to a copy of the real catalog. Keep
+        // historical checksums tied to their original, separately published ZIPs.
+        var catalog = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(Root, "..", "manifest.json")))!.AsArray();
+        var plugin = Assert.Single(catalog.Where(row => Guid.Parse(row!["guid"]!.GetValue<string>()) == Plugin.PluginId));
+        var versions = plugin!["versions"]!.AsArray();
+        var existing = versions.SingleOrDefault(row => row!["version"]!.GetValue<string>() == version && row["targetAbi"]!.GetValue<string>() == abi);
+        if (existing is not null) versions.Remove(existing);
+        versions.Insert(0, new JsonObject
+        {
+            ["version"] = version, ["targetAbi"] = abi, ["sourceUrl"] = "https://catalog.invalid/candidate.zip",
+            ["checksum"] = Convert.ToHexString(MD5.HashData(binary)).ToLowerInvariant(),
+            ["timestamp"] = "2026-12-01T00:00:00Z", ["changelog"] = "Staged candidate"
+        });
+        if (corruptPackage) binary[^1] ^= 1; // The core updater must reject tampered bytes.
         var temp = Directory.CreateTempSubdirectory("livetvoptimizer-update-").FullName;
         try
         {
@@ -59,7 +80,7 @@ public sealed class CatalogUpdateTests
             {
                 PluginRepositories = [new RepositoryInfo { Name = "test", Url = "https://catalog.invalid/manifest.json", Enabled = true }]
             });
-            using var client = new HttpClient(new ResponseHandler(catalog, binary));
+            using var client = new HttpClient(new ResponseHandler(JsonSerializer.SerializeToUtf8Bytes(catalog), binary));
             var clients = InterfaceProxy<IHttpClientFactory>.Create((_, _) => client);
             var events = InterfaceProxy<IEventManager>.Create((_, _) => Task.CompletedTask);
             using var updater = new InstallationManager(NullLogger<InstallationManager>.Instance, app, paths, events, clients, config, plugins);
@@ -72,9 +93,15 @@ public sealed class CatalogUpdateTests
             var update = Assert.Single(updates);
             Assert.Equal(Plugin.PluginId, update.Id);
             Assert.Equal("Live TV Optimizer", update.Name);
-            Assert.Equal(new Version(0, 1, 3, 0), update.Version);
+            Assert.Equal(Version.Parse(version), update.Version);
+            if (corruptPackage)
+            {
+                await Assert.ThrowsAsync<InvalidDataException>(() => updater.InstallPackage(update, default));
+                Assert.Null(imported);
+                return;
+            }
             await updater.InstallPackage(update, default); // Includes real MD5 validation and ZIP extraction.
-            Assert.Equal(Path.Combine(temp, "Live TV Optimizer_0.1.3.0"), imported);
+            Assert.Equal(Path.Combine(temp, $"Live TV Optimizer_{version}"), imported);
             using var metadata = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(imported!, "meta.json")));
             Assert.True(metadata.RootElement.GetProperty("autoUpdate").GetBoolean());
             Assert.Equal(Plugin.PluginId.ToString(), metadata.RootElement.GetProperty("guid").GetString());

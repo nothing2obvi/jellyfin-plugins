@@ -7,10 +7,13 @@ import shutil
 import subprocess
 import sys
 import zipfile
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.3"
-NAME = "Live TV Optimizer_0.1.3.0"
+PROJECT = ET.parse(ROOT / "Jellyfin.Plugin.LiveTVOptimize.csproj")
+VERSION = PROJECT.findtext(".//Version")
+ASSEMBLY_VERSION = PROJECT.findtext(".//AssemblyVersion")
+NAME = f"Live TV Optimizer_{ASSEMBLY_VERSION}"
 OUT = ROOT / "artifacts"
 BUILD = ROOT / "bin" / "Release" / "net10.0"
 REQUIRED = ["Jellyfin.Plugin.LiveTVOptimize.dll", "Jellyfin.Plugin.LiveTVOptimize.deps.json", "0Harmony.dll"]
@@ -39,7 +42,7 @@ def main():
         "guid": "291646f6-43cf-45f8-b3bc-b863d8d5b351", "name": "Live TV Optimizer",
         "description": "Live TV startup optimizations tuned for my Jellyfin 12.4.x setup; they might work for yours too. See README for setup and compatibility.",
         "overview": "Startup reduced from 15–17 seconds to an average of 3–4 seconds on my setup; your results may vary.",
-        "owner": "nothing2obvi", "category": "Live TV", "version": "0.1.3.0",
+        "owner": "nothing2obvi", "category": "Live TV", "version": ASSEMBLY_VERSION,
         "targetAbi": "12.4.0", "status": "Active", "autoUpdate": True,
         "imagePath": "live-tv-optimizer.png",
         "assemblies": ["Jellyfin.Plugin.LiveTVOptimize.dll"]
@@ -48,6 +51,7 @@ def main():
     with zipfile.ZipFile(binary, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(stage.iterdir()):
             archive.write(path, path.name)
+    (OUT / "release-candidate.json").write_text(json.dumps({"asset": binary.name, "version": ASSEMBLY_VERSION, "abi": "12.4.0"}) + "\n")
     repo = ROOT.parent
     commit = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
     subprocess.run([sys.executable, str(repo / "scripts" / "package-source.py"),
