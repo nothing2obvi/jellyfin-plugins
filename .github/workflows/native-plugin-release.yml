@@ -1,4 +1,5 @@
 name: Build and release one native plugin
+run-name: Native plugin | ${{ inputs.candidate || github.ref_name }}
 on:
   push:
     tags: ['native-*-abi*-v*']

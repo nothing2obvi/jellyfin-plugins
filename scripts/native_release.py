@@ -54,12 +54,13 @@ def prepare(tag, output):
     if not folder.is_dir() and plugin=='jmp-notice':
         folder=ROOT/'JellyfinMediaPlayerNotice'
     output.mkdir(parents=True,exist_ok=True)
-    for test in sorted(folder.glob('tests/*.csproj')):
-        command('dotnet','test',str(test),'-c','Release',where=folder)
     if plugin=='live-tv-optimizer':
+        # Its catalog tests install the actual staged release ZIP.
         command('dotnet','build','-c','Release',where=folder)
         command('python', 'scripts/package.py',where=folder)
-    else:
+    for test in sorted(folder.glob('tests/*.csproj')):
+        command('dotnet','test',str(test),'-c','Release',where=folder)
+    if plugin!='live-tv-optimizer':
         command('bash','build.sh',*targets[abi],where=folder)
     zip_paths=[q for q in folder.glob('**/*.zip') if 'bin' not in q.parts and 'obj' not in q.parts]
     matched=[]
